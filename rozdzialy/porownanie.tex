@@ -2,19 +2,25 @@
 \label{chap:istniejace_rozwiazania}
 \markboth{ISTNIEJĄCE ROZWIĄZANIA}{ISTNIEJĄCE ROZWIĄZANIA}
 
-Na przestrzeni lat powstało wiele aplikacji i serwisów internetowych tworzonych przez ogromną społeczność graczy \textit{League of Legends}. Ich głównym celem jest ułatwienie dostępu do danych gromadzonych i udostępnianych przez oficjalne API, a także wspieranie graczy w analizie rozgrywek, planowaniu strategii czy monitorowaniu własnych postępów. Wiele z tych narzędzi koncentruje się na wąskich obszarach — jedne specjalizują się w prezentacji statystyk indywidualnych, inne w dostarczaniu informacji o profesjonalnych turniejach e-sportowych, a jeszcze inne w zestawieniach rankingowych lub analizie popularności poszczególnych bohaterów.  
+Ekosystem aplikacji dla \textit{League of Legends} jest bogaty -- powstało wiele narzędzi wspierających graczy w analizie rozgrywek i monitorowaniu statystyk. Pomimo tej różnorodności, większość rozwiązań cierpi na istotne ograniczenia: wąską specjalizację, fragmentację funkcjonalności oraz problemy użyteczności.
 
-Celem projektu \textit{LeagueRats} było stworzenie rozwiązania, które w sposób spójny i intuicyjny łączy te dwa światy: \textbf{profesjonalnych rozgrywek e-sportowych} oraz \textbf{indywidualnych kont graczy}. Dzięki temu aplikacja nie tylko umożliwia śledzenie ulubionych drużyn i zawodników, lecz także pozwala zwykłemu graczowi sprawdzić szczegółowe informacje dotyczące jego własnych statystyk, a nawet porównać je z wynikami znajomych.  
+Typowy użytkownik zainteresowany śledzeniem profesjonalnej sceny e-sportowej musi korzystać z \textbf{trzech różnych serwisów}: jednego do znalezienia kont pro-graczy, drugiego do analizy ich statystyk, i trzeciego do oglądania transmisji. Wiodące aplikacje, mimo zaawansowanej funkcjonalności, przytłaczają użytkowników nadmiarem reklam i zagęszczonym interfejsem. Dodatkowo, większość z nich oferuje jedynie częściową responsywność, co ogranicza ich użyteczność na urządzeniach mobilnych.
 
-Kluczowym założeniem przy projektowaniu systemu była \textbf{prostota, przejrzystość i responsywność} interfejsu użytkownika, tak aby niezależnie od poziomu doświadczenia każdy mógł swobodnie korzystać z aplikacji, zarówno na komputerze, jak i na urządzeniach mobilnych. W ten sposób \textit{LeagueRats} staje się narzędziem uniwersalnym, które integruje dane z różnych obszarów i prezentuje je w zrozumiały sposób, bez konieczności posługiwania się kilkoma różnymi serwisami.  
+Projekt \textit{LeagueRats} powstał jako bezpośrednia odpowiedź na te problemy. Jego celem jest \textbf{integracja funkcjonalności rozproszonych między wiele aplikacji} w jedno, spójne narzędzie, które:
+\begin{itemize}
+    \item Łączy śledzenie profesjonalistów z analizą kont zwykłych graczy (uniwersalność)
+    \item Integruje statystyki z transmisją na żywo (eliminacja fragmentacji)
+    \item Oferuje przejrzysty interfejs bez reklam (lepsza użyteczność)
+    \item Zapewnia pełną responsywność (dostępność mobilna)
+\end{itemize}
 
-W kolejnej części została przedstawiona analiza porównawcza wybranych istniejących rozwiązań, co pozwala lepiej zobrazować miejsce, jakie zajmuje \textit{LeagueRats} w ekosystemie aplikacji związanych z \textit{League of Legends}.
+W kolejnych sekcjach przedstawiono szczegółową analizę konkurencyjnych rozwiązań wraz z identyfikacją konkretnych problemów, które \textit{LeagueRats} rozwiązuje.
 
 \subsection{Porównanie istniejących rozwiązań}
 
 W celu lepszego zobrazowania miejsca, jakie zajmuje aplikacja LeagueRats w ekosystemie narzędzi analitycznych dla gry League of Legends, przeprowadzono analizę porównawczą z trzema popularnymi serwisami dostępnymi na rynku. Wybrane aplikacje reprezentują różne podejścia do prezentacji danych udostępnianych przez Riot Games API i cieszą się uznaniem w społeczności graczy.
 
-Serwis OP.GG \cite{opgg2024} należy do najbardziej rozpoznawalnych platform statystycznych, oferując szeroki zakres funkcji analitycznych dla graczy indywidualnych. Platforma Tracking the Pros \cite{trackingthepros2024} specjalizuje się w monitorowaniu rozgrywek profesjonalnych zawodników, umożliwiając śledzenie ich aktywności na serwerach rankingowych. Z kolei ProBuilds.net \cite{probuilds2024} koncentruje się na prezentacji buildów przedmiotowych oraz konfiguracji run używanych przez profesjonalistów dla poszczególnych bohaterów.
+Serwis \textbf{OP.GG} \cite{opgg2024} należy do najbardziej rozpoznawalnych platform statystycznych, oferując szeroki zakres funkcji analitycznych dla graczy indywidualnych. Platforma \textbf{Tracking the Pros} \cite{trackingthepros2024} specjalizuje się w monitorowaniu rozgrywek profesjonalnych zawodników, umożliwiając śledzenie ich aktywności na serwerach rankingowych. Z kolei \textbf{ProBuilds.net} \cite{probuilds2024} koncentruje się na prezentacji buildów przedmiotowych oraz konfiguracji run używanych przez profesjonalistów dla poszczególnych bohaterów.
 
 W tabeli \ref{tab:porownanie_aplikacji} przedstawiono szczegółowe zestawienie funkcjonalności oraz charakterystyk wybranych rozwiązań. Porównanie obejmuje kluczowe aspekty użytkowe, techniczne oraz zakres oferowanych danych, co pozwala na obiektywną ocenę mocnych stron każdego z serwisów.
 
@@ -57,15 +63,76 @@ W tabeli \ref{tab:porownanie_aplikacji} przedstawiono szczegółowe zestawienie 
 \end{tabularx}
 \end{table}
 
-\subsection{Podsumowanie porównania}
+\subsection{Zidentyfikowane problemy w istniejących rozwiązaniach}
 
-Analiza porównawcza pozwala stwierdzić, że każde z przedstawionych rozwiązań charakteryzuje się odmiennymi priorytetami funkcjonalnymi.
+Analiza konkurencyjnych aplikacji pozwoliła zidentyfikować kluczowe problemy, z którymi borykają się użytkownicy:
 
+\subsubsection{Problem fragmentacji narzędzi}
+
+Użytkownicy zainteresowani śledzeniem profesjonalnej sceny e-sportowej muszą korzystać z wielu różnych serwisów jednocześnie:
 \begin{itemize}
-  \item Serwis OP.GG wyróżnia się kompleksowym podejściem do analizy statystyk indywidualnych graczy oraz zaawansowanymi narzędziami analitycznymi, co czyni go rozwiązaniem uniwersalnym dla szerokiego grona odbiorców.
-  \item Platforma Tracking the Pros specjalizuje się w gromadzeniu i aktualizacji bazy kont należących do profesjonalnych zawodników, oferując przy tym szczegółowe informacje o ich aktywności na różnych serwerach rankingowych.
-  \item Rozwiązanie ProBuilds.net koncentruje się na aspekcie edukacyjnym, prezentując szczegółowe informacje dotyczące konfiguracji przedmiotów, run oraz kolejności rozwijania umiejętności stosowanych przez zawodników profesjonalnych. Takie podejście jest szczególnie wartościowe dla graczy pragnących doskonalić swoją wiedzę o optymalnych strategiach rozgrywki dla poszczególnych bohaterów.
-  \item Aplikacja LeagueRats została zaprojektowana z myślą o wypełnieniu luki funkcjonalnej, jaką stanowi brak scentralizowanego narzędzia łączącego monitorowanie profesjonalnych graczy z możliwością bezpośredniego oglądania ich transmisji na żywo. Integracja z platformą Twitch stanowi kluczowy element wyróżniający to rozwiązanie, umożliwiając użytkownikom płynne przejście od analizy statystycznych danych do obserwacji rzeczywistej rozgrywki. Dodatkowo, responsywny interfejs oraz intuicyjna nawigacja sprawiają, że aplikacja jest dostępna zarówno na urządzeniach stacjonarnych, jak i mobilnych, co zwiększa jej praktyczną użyteczność.
+    \item \textbf{Tracking the Pros} -- do znalezienia kont profesjonalnych graczy
+    \item \textbf{OP.GG lub ProBuilds} -- do analizy statystyk tych kont
+    \item \textbf{Twitch} -- do oglądania transmisji na żywo
 \end{itemize}
 
-Należy podkreślić, że przedstawione rozwiązania nie są ze sobą w bezpośredniej konkurencji, lecz raczej uzupełniają się nawzajem, oferując różne perspektywy analizy danych z gry League of Legends. Wybór odpowiedniego narzędzia zależy od indywidualnych potrzeb użytkownika oraz obszaru zainteresowań, czy będzie to pogłębiona analiza statystyczna, śledzenie profesjonalnej sceny e-sportowej, czy nauka optymalnych strategii rozgrywki.
+Taki rozproszony workflow wymaga przełączania się między trzema różnymi aplikacjami, co jest czasochłonne i frustrujące. \textbf{LeagueRats rozwiązuje ten problem}, integrując wszystkie te funkcje w jednym miejscu -- użytkownik może znaleźć zawodnika, zobaczyć jego statystyki i od razu przejść do oglądania jego streamu bez opuszczania aplikacji.
+
+\subsubsection{Problem przesycenia informacjami i reklamami}
+
+Wiodące serwisy, takie jak \textbf{OP.GG}, charakteryzują się następującymi problemami użyteczności:
+\begin{itemize}
+    \item \textbf{Nadmiar reklam} -- liczne bannery i pop-upy rozpraszają uwagę i utrudniają korzystanie z aplikacji
+    \item \textbf{Zagęszczenie interfejsu} -- elementy umieszczone zbyt blisko siebie, co zmniejsza czytelność
+    \item \textbf{Przytłoczenie danymi} -- prezentacja zbyt wielu statystyk jednocześnie, bez wyraźnej hierarchii
+\end{itemize}
+
+\textbf{LeagueRats eliminuje te problemy} poprzez minimalistyczny design bez reklam, odpowiednie odstępy między komponentami oraz stopniowe ujawnianie szczegółów (najważniejsze informacje na pierwszy rzut oka, szczegóły dostępne po interakcji).
+
+\subsubsection{Problem ograniczonej responsywności}
+
+Większość konkurencyjnych rozwiązań (\textbf{OP.GG}, \textbf{Tracking the Pros}) oferuje jedynie częściową responsywność -- interfejs słabo działa na urządzeniach mobilnych lub wymaga ciągłego przybliżania i przewijania. W erze, gdy znaczna część użytkowników korzysta z aplikacji na smartfonach, jest to istotne ograniczenie.
+
+\textbf{LeagueRats został zaprojektowany metodą mobile-first}, zapewniając pełną funkcjonalność i czytelność na wszystkich typach urządzeń.
+
+\subsubsection{Problem wąskiej specjalizacji}
+
+\textbf{Tracking the Pros} i \textbf{ProBuilds} koncentrują się wyłącznie na profesjonalnej scenie, całkowicie pomijając potrzeby zwykłych graczy. Użytkownik chcący sprawdzić własne statystyki lub statystyki znajomych musi skorzystać z zupełnie innego serwisu.
+
+\textbf{LeagueRats jest uniwersalny} -- pozwala zarówno śledzić profesjonalistów, jak i analizować dowolne konto gracza, co czyni go użytecznym dla szerszego grona odbiorców.
+
+\subsection{Podsumowanie porównania}
+
+\begin{itemize}
+  \item \textbf{OP.GG} -- mimo bogatej funkcjonalności, cierpi na przesycenie reklamami i zagęszczony interfejs. Brak dedykowanej bazy profesjonalnych graczy oraz integracji z Twitch ogranicza jego przydatność dla osób śledzących scenę e-sportową.
+
+  \item \textbf{Tracking the Pros} -- oferuje największą bazę profesjonalnych kont, ale przestarzały interfejs i całkowity brak funkcji dla zwykłych graczy czynią go narzędziem niszowym. Użytkownik musi samodzielnie przejść na Twitch, aby obejrzeć stream.
+
+  \item \textbf{ProBuilds.net} -- specjalizuje się w buildach, ale brak szerszego kontekstu statystycznego oraz śledzenia aktywnych rozgrywek ogranicza jego wartość edukacyjną.
+
+  \item \textbf{LeagueRats} -- wypełnia luki we wszystkich powyższych rozwiązaniach:
+  \begin{itemize}
+      \item Integruje bazę pro-graczy z możliwością analizy dowolnych kont (uniwersalność)
+      \item Łączy statystyki z transmisjami Twitch w jednym interfejsie (eliminacja fragmentacji)
+      \item Oferuje czysty interfejs bez reklam z pełną responsywnością (lepsza użyteczność)
+      \item Umożliwia płynne przejście od danych statystycznych do oglądania rozgrywki na żywo
+  \end{itemize}
+\end{itemize}
+
+\subsection{Założenia projektowe LeagueRats wynikające z analizy konkurencji}
+
+Na podstawie zidentyfikowanych problemów w istniejących rozwiązaniach sformułowano kluczowe założenia projektowe aplikacji LeagueRats:
+
+\begin{enumerate}
+    \item \textbf{Integracja zamiast fragmentacji} -- wszystkie kluczowe funkcjonalności (baza pro-graczy, statystyki, transmisje na żywo) muszą być dostępne w ramach jednej aplikacji, eliminując konieczność przełączania się między różnymi serwisami.
+
+    \item \textbf{Uniwersalność zamiast specjalizacji} -- system musi obsługiwać zarówno profesjonalnych graczy, jak i zwykłych użytkowników, zapewniając wartość dla szerszego grona odbiorców.
+
+    \item \textbf{Przejrzystość zamiast przesycenia} -- interfejs musi być minimalistyczny, bez reklam, z wyraźną hierarchią informacji i stopniowym ujawnianiem szczegółów.
+
+    \item \textbf{Responsywność jako priorytet} -- pełna funkcjonalność na wszystkich urządzeniach (desktop, tablet, mobile) z podejściem mobile-first.
+
+    \item \textbf{Scentralizowany dostęp do transmisji} -- bezpośrednia integracja z Twitch, pozwalająca na płynne przejście od analizy statystyk do oglądania rozgrywki bez opuszczania aplikacji.
+\end{enumerate}
+
+Założenia te stanowiły fundament wszystkich decyzji projektowych oraz implementacyjnych podejmowanych w trakcie realizacji projektu, zapewniając, że LeagueRats faktycznie rozwiązuje realne problemy użytkowników zamiast powielać wady istniejących rozwiązań.

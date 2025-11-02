@@ -12,29 +12,51 @@ Warstwa backendowa aplikacji została poddana testom jednostkowym oraz integracy
 
 Framework pytest oferuje prosty i intuicyjny sposób definiowania przypadków testowych oraz automatyczne wykrywanie funkcji testowych w projekcie. Testy jednostkowe koncentrowały się na weryfikacji poprawności działania poszczególnych funkcji odpowiedzialnych za komunikację z Riot Games API, operacje na bazie danych Firebase Firestore oraz transformacje danych.
 
-Zastosowanie testów jednostkowych pozwoliło na:
+\textbf{Zakres testów jednostkowych:}
+
+Testy zostały podzielone na następujące kategorie tematyczne:
+
 \begin{itemize}
-    \item Weryfikację poprawności mapowania danych z API do modeli Pydantic.
-    \item Testowanie logiki przetwarzania danych (np. obliczanie statystyk, agregacja wyników).
-    \item Wykrywanie regresji po wprowadzeniu zmian w kodzie.
-    \item Zapewnienie, że poszczególne funkcje działają niezależnie od siebie oraz zwracają oczekiwane wyniki dla różnych danych wejściowych.
+    \item \textbf{Testy komunikacji z Riot Games API} -- weryfikacja poprawności konstruowania zapytań do różnych endpointów (accounts, matches, league entries), parsowania odpowiedzi JSON oraz obsługi błędów sieciowych (timeout, HTTP 404, HTTP 429 - rate limit).
+    \item \textbf{Testy operacji na bazie danych} -- sprawdzenie poprawności operacji CRUD w Firebase Firestore, w tym obsługi duplikatów, aktualizacji zagnieżdżonych dokumentów oraz zapytań z filtrami po wielu polach.
+    \item \textbf{Testy transformacji danych} -- weryfikacja mapowania odpowiedzi API do modeli Pydantic, konwersji typów (timestamp → datetime), walidacji danych wejściowych oraz obsługi brakujących pól.
+    \item \textbf{Testy logiki biznesowej} -- sprawdzenie poprawności obliczeń statystyk (winrate, KDA ratio), agregacji danych z wielu źródeł oraz logiki cache'owania.
 \end{itemize}
 
-Testy były uruchamiane automatycznie podczas procesu rozwoju aplikacji, co pozwalało na szybkie wykrywanie błędów oraz zapewnienie stabilności kodu przed wdrożeniem do produkcji.
+Testy były uruchamiane automatycznie przy każdym commicie do repozytorium za pomocą GitHub Actions, co gwarantowało wczesne wykrywanie regresji oraz zapewnienie stabilności kodu przed wdrożeniem do produkcji.
 
 \subsubsection{Testowanie endpointów API w Postman}
 
 W celu weryfikacji poprawności działania endpointów REST API, wykorzystano narzędzie \textbf{Postman} \cite{postman2024docs}, które umożliwia wysyłanie zapytań HTTP do serwera oraz analizę zwracanych odpowiedzi. Postman oferuje graficzny interfejs użytkownika ułatwiający testowanie różnych scenariuszy oraz zapisywanie kolekcji zapytań do późniejszego wykorzystania.
 
-Testowanie w Postman obejmowało:
-\begin{itemize}
-    \item Weryfikację poprawności działania wszystkich endpointów API (GET, POST).
-    \item Testowanie obsługi błędów -- sprawdzenie, czy serwer zwraca odpowiednie kody statusu HTTP oraz komunikaty błędów w przypadku nieprawidłowych danych wejściowych.
-    \item Testowanie integracji z Riot Games API -- weryfikację, czy dane pobierane z zewnętrznego API są poprawnie przetwarzane oraz zwracane do klienta.
-    \item Testowanie operacji CRUD na bazie danych -- sprawdzenie, czy dane są poprawnie zapisywane, odczytywane oraz aktualizowane w Firebase Firestore.
-\end{itemize}
+Utworzono kolekcję zapytań pokrywającą wszystkie zaimplementowane endpointy API. Każde zapytanie zawierało zdefiniowane testy automatyczne weryfikujące kody statusu oraz strukturę odpowiedzi JSON.
 
-Wykorzystanie Postman pozwoliło na szybkie prototypowanie zapytań oraz debugowanie problemów związanych z komunikacją pomiędzy klientem a serwerem. Dodatkowo, utworzone kolekcje zapytań mogły być udostępniane innym członkom zespołu, co ułatwiało współpracę oraz dokumentowanie API.
+\textbf{Przykładowe scenariusze testowe w Postman:}
+
+\begin{enumerate}
+    \item \textbf{Scenariusz pozytywny -- wyszukiwanie konta}
+    \begin{itemize}
+        \item Zapytanie: \texttt{GET /v2/account/?username=Faker\&tag=Hide\&region=KR}
+        \item Oczekiwany wynik: HTTP 200, obiekt JSON z polami \texttt{puuid}, \texttt{gameName}, \texttt{tagLine}, \texttt{region}
+        \item Test weryfikował również poprawność typów danych oraz obecność wszystkich wymaganych pól
+    \end{itemize}
+
+    \item \textbf{Scenariusz negatywny -- nieistniejące konto}
+    \begin{itemize}
+        \item Zapytanie: \texttt{GET /v2/account/?username=NonExistent\&tag=XXX\&region=EUW}
+        \item Oczekiwany wynik: HTTP 404, komunikat "Account not found"
+        \item Test sprawdzał spójność obsługi błędów we wszystkich endpointach
+    \end{itemize}
+
+    \item \textbf{Scenariusz walidacji -- brakujące parametry}
+    \begin{itemize}
+        \item Zapytanie: \texttt{GET /v2/account/?username=Faker} (brak wymaganych parametrów)
+        \item Oczekiwany wynik: odpowiedni kod błędu oraz informacyjny komunikat
+        \item Test weryfikował, czy API jasno komunikuje wymagane parametry
+    \end{itemize}
+\end{enumerate}
+
+Testowanie obejmowało weryfikację poprawności działania wszystkich endpointów API (GET, POST), obsługi błędów (kody statusu HTTP, komunikaty), integracji z Riot Games API oraz operacji CRUD na bazie danych Firebase Firestore. Wykorzystanie Postman pozwoliło na szybkie prototypowanie zapytań oraz debugowanie problemów związanych z komunikacją pomiędzy klientem a serwerem.
 
 \subsection{Testowanie warstwy frontendowej}
 
@@ -42,35 +64,72 @@ W przeciwieństwie do testów automatycznych warstwy backendowej, testowanie int
 
 \subsubsection{Testy użyteczności z udziałem użytkowników}
 
-Proces testowania interfejsu użytkownika opierał się na zapraszaniu różnych osób do korzystania z aplikacji oraz zbieraniu ich opinii i obserwacji dotyczących funkcjonalności oraz ergonomii interfejsu. Testerami byli zarówno gracze aktywnie korzystający z \textit{League of Legends}, jak i osoby nieznające gry, co pozwoliło na uzyskanie różnorodnych perspektyw.
+Testowanie interfejsu użytkownika przeprowadzono w dwóch etapach, co pozwoliło na zebranie różnorodnych perspektyw dotyczących użyteczności aplikacji.
 
-\textbf{Metodologia testów użyteczności:}
-\begin{enumerate}
-    \item Zaproszenie użytkowników do testowania aplikacji w środowisku produkcyjnym.
-    \item Obserwacja sposobu, w jaki użytkownicy nawigują po aplikacji oraz wykonują podstawowe zadania (np. wyszukiwanie konta, przeglądanie historii meczów).
-    \item Zbieranie opinii dotyczących intuicyjności interfejsu, czytelności prezentowanych danych oraz ogólnego wrażenia z korzystania z aplikacji.
-    \item Notowanie problemów zgłaszanych przez użytkowników oraz propozycji usprawnień.
-    \item Implementacja zmian w oparciu o zebrany feedback oraz ponowne testowanie z kolejnymi użytkownikami.
-\end{enumerate}
+\textbf{Etap 1: Testy z kręgiem znajomych}
 
-\textbf{Korzyści z testów z udziałem użytkowników:}
-
-Zastosowanie metody testów użyteczności z rzeczywistymi użytkownikami przyniosło szereg korzyści, które nie mogłyby zostać osiągnięte poprzez samodzielne testowanie aplikacji przez autora:
+Pierwsza grupa testerów składała się z znajomych autora aktywnie grających w \textit{League of Legends}, z różnym stopniem znajomości konkurencyjnych aplikacji:
 
 \begin{itemize}
-    \item \textbf{Obiektywna ocena interfejsu} -- użytkownicy nie byli obeznani ze strukturą kodu ani założeniami projektowymi, co pozwoliło na zidentyfikowanie elementów interfejsu, które mogły być niejasne lub nielogiczne z perspektywy osoby korzystającej z aplikacji po raz pierwszy.
-    \item \textbf{Identyfikacja problemów użyteczności} -- testerzy wskazali na elementy interfejsu, które były trudne w obsłudze, źle widoczne lub wymagały dodatkowych wyjaśnień.
-    \item \textbf{Propozycje nowych funkcjonalności} -- użytkownicy zgłaszali propozycje dodatkowych funkcji, które mogłyby zwiększyć wartość aplikacji (np. dodatkowe filtry w historii meczów, możliwość porównywania graczy).
-    \item \textbf{Usuwanie niepotrzebnych elementów} -- feedback pozwolił na zidentyfikowanie funkcjonalności, które nie były wykorzystywane przez użytkowników oraz można było je usunąć w celu uproszczenia interfejsu.
-    \item \textbf{Iteracyjne ulepszanie aplikacji} -- zamiast zakładać, że aplikacja jest kompletna, proces ciągłego zbierania feedbacku oraz wprowadzania ulepszeń pozwolił na stopniowe doskonalenie interfejsu użytkownika.
+    \item \textbf{Zaawansowani użytkownicy} -- regularnie korzystający z \textbf{OP.GG} i \textbf{Tracking the Pros}, znający szczegółowo interfejsy konkurencji
+    \item \textbf{Okazjonalni użytkownicy} -- korzystający sporadycznie z \textbf{OP.GG}, podstawowa znajomość aplikacji statystycznych
+    \item \textbf{Początkujący gracze} -- nigdy wcześniej nie używający aplikacji do analizy statystyk
 \end{itemize}
 
-Podejście oparte na feedbackie użytkowników jest zgodne z zasadami projektowania zorientowanego na użytkownika (ang. \textit{User-Centered Design}), które kładą nacisk na iteracyjne testowanie oraz dostosowywanie produktu do rzeczywistych potrzeb grupy docelowej.
+Każdy uczestnik otrzymał listę zadań do wykonania:
+\begin{enumerate}
+    \item Znalezienie konta profesjonalnego gracza (np. Faker) i sprawdzenie jego rankingu
+    \item Przeglądnięcie historii meczów wybranego konta
+    \item Znalezienie aktywnej transmisji na żywo profesjonalnego gracza
+    \item Sprawdzenie własnego konta i przeanalizowanie ostatniego meczu
+\end{enumerate}
+
+\textbf{Wnioski z Etapu 1:}
+\begin{itemize}
+    \item Zaawansowani użytkownicy docenili \textbf{brak reklam} oraz \textbf{integrację z Twitch} -- najczęściej powtarzająca się pozytywna opinia: "w końcu nie muszę przełączać się między trzema stronami"
+    \item Wszyscy uczestnicy pochwalili \textbf{responsywność} -- osoby testujące aplikację na smartfonach zgłosiły, że "działa lepiej niż \textbf{OP.GG} na mobile"
+    \item Początkujący gracze uznali interfejs za \textbf{intuicyjny} -- wszyscy wykonali zadania bez dodatkowych instrukcji
+    \item Zidentyfikowano problem: brak filtra po typie kolejki w historii meczów (Solo/Duo vs ARAM) -- funkcja dodana po pierwszej turze testów
+    \item Zgłoszono potrzebę tooltipów wyjaśniających skróty (KDA, CS, LP) dla osób mniej zaznajomionych z terminologią
+\end{itemize}
+
+\textbf{Etap 2: Publiczne testy z społecznością}
+
+W celu uzyskania feedbacku od szerszej grupy użytkowników, opublikowano posty rekrutujące testerów na platformach:
+\begin{itemize}
+    \item \textbf{Reddit} -- post na subreddicie r/leagueoflegends
+    \item \textbf{Twitter} -- tweet skierowany do społeczności LoL
+\end{itemize}
+
+Pod postami kilka osób zostawiło komentarze z opiniami oraz sugestiami:
+
+\begin{itemize}
+    \item \textbf{Główna przewaga nad konkurencją} -- integracja Twitch została wskazana jako największy atut aplikacji
+    \item \textbf{Sugestie funkcjonalności} -- pojawiły się propozycje dodania porównania dwóch graczy (wzięte pod uwagę w dalszym rozwoju)
+    \item \textbf{Problem wydajności} -- zgłoszono wolne ładowanie dla kont z bardzo dużą historią meczów -- wprowadzono paginację w odpowiedzi na ten feedback
+    \item \textbf{Uwagi UI} -- wskazano problem z wyświetlaniem długich nazw użytkowników -- naprawiono overflow w CSS
+    \item \textbf{Pozytywne opinie} -- użytkownicy docenili czysty interfejs oraz brak nachalne reklam w porównaniu do \textbf{OP.GG}
+\end{itemize}
+
+\textbf{Iteracyjne podejście:}
+
+Na podstawie zebranego feedbacku wprowadzono szereg poprawek interfejsu, w tym:
+\begin{itemize}
+    \item Dodanie filtrów po typie kolejki w historii meczów
+    \item Implementacja paginacji dla długiej historii meczów
+    \item Naprawa problemów z responsywnością na bardzo małych ekranach
+    \item Dodanie tooltipów wyjaśniających skróty (KDA, CS, LP)
+    \item Poprawa kontrastu niektórych elementów interfejsu
+\end{itemize}
+
+Po wprowadzeniu poprawek, najbardziej aktywni testerzy ponownie przetestowali aplikację, potwierdzając, że zgłoszone problemy zostały rozwiązane. Podejście oparte na feedbackie użytkowników jest zgodne z zasadami projektowania zorientowanego na użytkownika (ang. \textit{User-Centered Design}), które kładą nacisk na iteracyjne testowanie oraz dostosowywanie produktu do rzeczywistych potrzeb grupy docelowej.
 
 \subsection{Podsumowanie}
 
-W niniejszym rozdziale przedstawiono proces testowania aplikacji \textit{LeagueRats}, który obejmował zarówno testy jednostkowe oraz integracyjne warstwy backendowej, jak i testy użyteczności interfejsu użytkownika z udziałem rzeczywistych użytkowników. Wykorzystanie frameworka pytest oraz narzędzia Postman pozwoliło na weryfikację poprawności działania endpointów API oraz logiki biznesowej backendu.
+Proces testowania aplikacji \textit{LeagueRats} był kompleksowy i wieloetapowy. Warstwa backendowa została poddana testom jednostkowym z wykorzystaniem frameworka pytest, pokrywającym kluczowe kategorie: komunikację z Riot Games API, operacje na bazie danych, transformacje danych oraz logikę biznesową. Dodatkowo, wszystkie endpointy REST API przetestowano w narzędziu Postman, weryfikując scenariusze pozytywne, negatywne oraz obsługę błędów.
 
-Kluczową decyzją projektową było zastosowanie testów użyteczności z udziałem różnorodnej grupy testerów zamiast polegania wyłącznie na samodzielnej ocenie interfejsu. Podejście to pozwoliło na zidentyfikowanie problemów, które mogłyby zostać pominięte podczas testów przeprowadzanych wyłącznie przez autora aplikacji, oraz umożliwiło iteracyjne ulepszanie interfejsu użytkownika w oparciu o rzeczywiste potrzeby i oczekiwania użytkowników końcowych.
+Kluczową decyzją było \textbf{dwuetapowe testowanie użyteczności} interfejsu -- najpierw z kręgiem znajomych o różnym stopniu zaawansowania w grze i znajomości konkurencyjnych aplikacji (kontrolowane środowisko, bezpośrednia obserwacja), a następnie z zewnętrzną społecznością za pośrednictwem Reddit i Twitter (różnorodne perspektywy, realne warunki użytkowania).
+
+Podejście to pozwoliło na wczesne wykrycie oczywistych problemów oraz zebranie cennego feedbacku od użytkowników regularnie korzystających z \textbf{OP.GG} i \textbf{Tracking the Pros}. Ich doświadczenie potwierdziło, że kluczowe przewagi projektowe LeagueRats (integracja Twitch, brak reklam, pełna responsywność) są faktycznie doceniane przez użytkowników końcowych. Na podstawie zebranego feedbacku wprowadzono szereg poprawek, które następnie zweryfikowano w kolejnej iteracji testów.
 
 W kolejnym rozdziale przedstawiono podsumowanie pracy oraz wnioski płynące z realizacji projektu.

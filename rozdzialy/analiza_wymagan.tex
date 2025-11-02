@@ -28,18 +28,10 @@ System musi zapewnić przejrzystą strukturę hierarchiczną prezentującą prof
 
 \textbf{Szczegółowy opis:}
 \begin{itemize}
-    \item Użytkownik wchodzi do dedykowanej sekcji aplikacji poświęconej profesjonalnym drużynom.
-    \item System prezentuje listę regionów e-sportowych (np. LEC, LCS, LCK, LPL).
-    \item Po wyborze regionu, użytkownik widzi pełną listę drużyn występujących w danej lidze wraz z ich logo oraz nazwami.
-    \item Po wyborze konkretnej drużyny, system wyświetla szczegółowy skład zespołu, zawierający:
-    \begin{itemize}
-        \item Pseudonim zawodnika.
-        \item Pozycję w drużynie (top, jungle, mid, adc, support).
-        \item Narodowość gracza (reprezentowaną flagą kraju).
-        \item Link do profilu zawodnika.
-    \end{itemize}
-    \item Po wyborze zawodnika, użytkownik uzyskuje dostęp do listy wszystkich kont rankingowych danego gracza wraz z informacjami o ich regionach oraz aktualnymi rangami.
-    \item Każde konto jest klikalnym elementem prowadzącym do pełnego profilu z historią rozgrywek.
+    \item Prezentacja hierarchii: regiony e-sportowe → drużyny → zawodnicy → konta rankingowe.
+    \item Dla każdej drużyny: logo, nazwa, skład (pseudonim, pozycja, narodowość).
+    \item Dla każdego zawodnika: lista kont z regionami i rangami.
+    \item Każde konto prowadzi do pełnego profilu z historią rozgrywek.
 \end{itemize}
 
 \textbf{Uzasadnienie:} Funkcjonalność ta odpowiada na potrzeby społeczności e-sportowej, która pragnie śledzić poczynania swoich ulubionych zawodników oraz analizować ich rozgrywki na różnych serwerach rankingowych.
@@ -123,7 +115,7 @@ System musi zapewniać szczegółowy widok profilu konta gracza, obejmujący inf
 
 \subsection{Wymagania niefunkcjonalne}
 
-Wymagania niefunkcjonalne określają cechy jakościowe systemu, które nie dotyczą bezpośrednio jego funkcjonalności, lecz wpływają na doświadczenie użytkownika oraz utrzymanie aplikacji.
+Wymagania niefunkcjonalne określają cechy jakościowe systemu, które nie dotyczą bezpośrednio jego funkcjonalności, ale wpływają na doświadczenie użytkownika oraz utrzymanie aplikacji.
 
 \subsubsection{WNF-1: Responsywność interfejsu użytkownika}
 

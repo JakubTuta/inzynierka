@@ -302,18 +302,15 @@ Na rysunku \ref{fig:profile_history} zaprezentowano zakładkę historii meczów,
 
 \subsubsection{Przepływ danych w warstwie frontendowej}
 
-Architektura frontendu opiera się na jednokierunkowym przepływie danych, który można przedstawić w następujący sposób:
+Jednokierunkowy przepływ danych:
 
 \begin{enumerate}
-    \item Użytkownik inicjuje akcję (np. wyszukuje konto gracza).
-    \item Komponent strony wywołuje odpowiednią funkcję ze store'a Pinia.
-    \item Store wykonuje zapytanie HTTP do backendu za pośrednictwem \texttt{apiStore}.
-    \item Odpowiedź z serwera jest mapowana do odpowiedniego modelu danych.
-    \item Dane są zapisywane w stanie store'a oraz cache'owane w pamięci przeglądarki.
-    \item Komponenty Vue reaktywnie aktualizują swój widok na podstawie zmienionych danych.
+    \item Użytkownik inicjuje akcję → komponent wywołuje store Pinia
+    \item Store wykonuje zapytanie HTTP → mapowanie odpowiedzi do modelu
+    \item Dane zapisywane w store i cache → komponenty reaktywnie aktualizują widok
 \end{enumerate}
 
-Taki przepływ danych zapewnia separację logiki biznesowej od warstwy prezentacji, co ułatwia testowanie oraz utrzymanie kodu. Dodatkowo, mechanizm cache'owania danych w store'ach Pinia minimalizuje liczbę zapytań sieciowych, poprawiając wydajność aplikacji oraz komfort użytkowania.
+Przepływ zapewnia separację logiki od prezentacji, a cache minimalizuje liczbę zapytań sieciowych.
 
 \subsection{Podsumowanie implementacji frontendu}
 
@@ -407,7 +404,7 @@ async def create_account(
 
 Endpoint \texttt{GET /v2/account/} przyjmuje opcjonalne parametry zapytania umożliwiające wyszukiwanie konta na podstawie różnych kombinacji identyfikatorów (PUUID, nazwa użytkownika i tag, region). Funkcja asynchroniczna \texttt{get\_account} deleguje logikę biznesową do modułu \texttt{functions}, który odpowiada za komunikację z zewnętrznymi API oraz bazą danych. W przypadku braku wyników, endpoint zwraca błąd HTTP 404 z odpowiednim komunikatem.
 
-Endpoint \texttt{POST /v2/account/} realizuje operację utworzenia nowego rekordu konta w bazie danych. W praktyce, operacja ta wykorzystuje tę samą logikę co \texttt{get\_account}, lecz wymusza zapisanie danych w bazie poprzez parametr \texttt{save\_account}.
+Endpoint \texttt{POST /v2/account/} realizuje operację utworzenia nowego rekordu konta w bazie danych. W praktyce, operacja ta wykorzystuje tę samą logikę co \texttt{get\_account}, ale wymusza zapisanie danych w bazie poprzez parametr \texttt{save\_account}.
 
 \subsubsection{Logika biznesowa -- komunikacja z Riot Games API}
 
@@ -734,7 +731,7 @@ Kolekcja \texttt{match\_history} przechowuje referencje do meczów rozegranych p
     \item \texttt{teams} (array[Team]) -- tablica danych drużynowych
 \end{itemize}
 
-Obiekt \texttt{ParticipantStats} zawiera ponad 50 pól opisujących szczegółowe statystyki gracza w meczu, w tym: liczbę zabójstw, śmierci, asyst, zdobyte złoto, zadane obrażenia, zakupione przedmioty (item0--item6), wybrane runy (perks), zaklęcia przyzywacza oraz wiele innych metryk. Ze względu na obszerność struktury, pełna lista pól została pominięta, lecz kluczowe elementy obejmują:
+Obiekt \texttt{ParticipantStats} zawiera ponad 50 pól opisujących szczegółowe statystyki gracza w meczu, w tym: liczbę zabójstw, śmierci, asyst, zdobyte złoto, zadane obrażenia, zakupione przedmioty (item0--item6), wybrane runy (perks), zaklęcia przyzywacza oraz wiele innych metryk. Ze względu na obszerność struktury, pełna lista pól została pominięta, ale kluczowe elementy obejmują:
 
 \begin{itemize}
     \item \texttt{kills, deaths, assists} (int) -- podstawowe statystyki KDA
@@ -870,7 +867,7 @@ Kolekcja ta jest aktualizowana automatycznie poprzez zapytania do Data Dragon AP
 
 \subsubsection{Relacje między kolekcjami}
 
-W bazie danych Firestore relacje pomiędzy dokumentami nie są realizowane poprzez klucze obce, jak w relacyjnych bazach danych, lecz poprzez przechowywanie identyfikatorów dokumentów jako pól w innych dokumentach. Kluczowe relacje w aplikacji \textit{LeagueRats} obejmują:
+W bazie danych Firestore relacje pomiędzy dokumentami nie są realizowane poprzez klucze obce, jak w relacyjnych bazach danych, ale poprzez przechowywanie identyfikatorów dokumentów jako pól w innych dokumentach. Kluczowe relacje w aplikacji \textit{LeagueRats} obejmują:
 
 \begin{itemize}
     \item \textbf{accounts $\leftrightarrow$ pro\_players} -- pole \texttt{puuid} w kolekcji \texttt{pro\_players} odnosi się do dokumentów w kolekcji \texttt{accounts}, co pozwala na identyfikację kont należących do profesjonalnych zawodników.

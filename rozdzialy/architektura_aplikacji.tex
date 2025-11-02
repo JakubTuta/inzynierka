@@ -16,12 +16,12 @@ Kluczowym mechanizmem optymalizującym wydajność aplikacji jest \textbf{cache'
 
 \subsubsection{Warstwa backendowa}
 
-Warstwa backendowa stanowi pośrednika pomiędzy aplikacją kliencką a zewnętrznymi źródłami danych. Serwer przyjmuje zapytania HTTP od klientów, przetwarza je, a następnie wykonuje odpowiednie operacje w zależności od typu żądania:
+Warstwa backendowa pośredniczy między klientem a źródłami danych:
 
 \begin{itemize}
-    \item \textbf{Komunikacja z Riot Games API} -- serwer wysyła zapytania do oficjalnego API w celu pobrania aktualnych danych dotyczących graczy, meczów oraz statystyk.
-    \item \textbf{Operacje CRUD na bazie danych} -- serwer wykonuje operacje tworzenia, odczytu, aktualizacji oraz usuwania danych w bazie Firebase Firestore. Operacje te obejmują przechowywanie informacji o profesjonalnych graczach, cache'owanych danych oraz historii meczów.
-    \item \textbf{Przetwarzanie danych} -- serwer normalizuje oraz agreguje dane pobrane z różnych źródeł, przygotowując je do prezentacji w formie zrozumiałej dla użytkownika końcowego.
+    \item \textbf{Komunikacja z Riot Games API} -- pobieranie danych o graczach, meczach i statystykach.
+    \item \textbf{Operacje CRUD} -- zarządzanie danymi w Firebase Firestore (profesjonalni gracze, cache, historia meczów).
+    \item \textbf{Przetwarzanie danych} -- normalizacja i agregacja danych przed wysłaniem do klienta.
 \end{itemize}
 
 Architektura backendowa została zaprojektowana z uwzględnieniem zasady separacji odpowiedzialności (ang. \textit{separation of concerns}), co oznacza, że każdy moduł odpowiada za konkretny zakres funkcjonalności i może być rozwijany niezależnie od pozostałych komponentów.
@@ -84,7 +84,7 @@ Do implementacji warstwy serwerowej wybrano język programowania \textbf{Python}
 \end{tabularx}
 \end{table}
 
-\textbf{Uzasadnienie wyboru:} Python został wybrany jako język programowania backendu ze względu na prostotę implementacji oraz doskonałe przystosowanie do tworzenia aplikacji serwerowych. Język charakteryzuje się czytelnością kodu oraz ogromną społecznością, co ułatwia rozwiązywanie problemów oraz dostęp do bibliotek zewnętrznych. Python oferuje również wsparcie dla programowania asynchronicznego poprzez moduł \texttt{asyncio}, co jest kluczowe dla wydajnej komunikacji z zewnętrznymi API.
+\textbf{Uzasadnienie wyboru:} Python zapewnia prostotę implementacji, czytelny kod, dużą społeczność oraz natywne wsparcie dla programowania asynchronicznego (\texttt{asyncio}), niezbędne do wydajnej komunikacji z zewnętrznymi API.
 
 \subsubsection{Framework backend -- FastAPI}
 
@@ -214,8 +214,8 @@ Backend aplikacji został zaprojektowany w oparciu o architekturę \textbf{REST 
 \textbf{Porównanie z alternatywnymi architekturami API:}
 
 \begin{itemize}
-    \item \textbf{GraphQL} -- bardziej elastyczne zapytania, lecz większa złożoność implementacji. W kontekście aplikacji wykonującej głównie operacje CRUD na dobrze zdefiniowanych zasobach, GraphQL stanowiłby nadmiarowe rozwiązanie (ang. \textit{overkill}).
-    \item \textbf{gRPC} -- wysoka wydajność, lecz brak wsparcia w przeglądarkach webowych bez dodatkowych warstw proxy. Nie jest odpowiedni dla aplikacji webowych komunikujących się bezpośrednio z backendem.
+    \item \textbf{GraphQL} -- bardziej elastyczne zapytania, ale większa złożoność implementacji. W kontekście aplikacji wykonującej głównie operacje CRUD na dobrze zdefiniowanych zasobach, GraphQL stanowiłby nadmiarowe rozwiązanie (ang. \textit{overkill}).
+    \item \textbf{gRPC} -- wysoka wydajność, ale brak wsparcia w przeglądarkach webowych bez dodatkowych warstw proxy. Nie jest odpowiedni dla aplikacji webowych komunikujących się bezpośrednio z backendem.
     \item \textbf{SOAP} -- przestarzały standard, zbyt ciężki dla nowoczesnych aplikacji internetowych.
 \end{itemize}
 
