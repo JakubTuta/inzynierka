@@ -1,0 +1,978 @@
+\section{Implementacja}
+\label{chap:implementacja}
+\markboth{IMPLEMENTACJA}{IMPLEMENTACJA}
+
+Niniejszy rozdział przedstawia szczegóły implementacyjne aplikacji \textit{LeagueRats}, obejmujące zarówno warstwę frontendową, jak i backendową. W celu zachowania przejrzystości oraz spójności prezentacji, implementacja zostanie omówiona na przykładzie modułu zarządzania kontami użytkowników, który stanowi fundament funkcjonalny całej aplikacji. Moduł ten obejmuje wyszukiwanie kont, pobieranie danych z API, przechowywanie ich w bazie danych oraz prezentację w interfejsie użytkownika.
+
+\subsection{Implementacja warstwy frontendowej}
+
+Warstwa frontendowa aplikacji została zaimplementowana z wykorzystaniem frameworka Nuxt.js w wersji 3, który oferuje wsparcie dla Composition API oraz TypeScript. Architektura frontendu opiera się na trzech głównych elementach: storach Pinia zarządzających stanem aplikacji, komponentach Vue odpowiedzialnych za prezentację danych oraz modelach danych zapewniających spójność typowania.
+
+\subsubsection{Zarządzanie stanem aplikacji -- Pinia Stores}
+
+Głównym mechanizmem zarządzania stanem aplikacji oraz komunikacji z backendem są stores biblioteki Pinia. W ramach projektu zaimplementowano dedykowane stores odpowiedzialne za różne obszary funkcjonalne aplikacji. Poniżej przedstawiono implementację dwóch kluczowych stores: \texttt{apiStore} oraz \texttt{accountStore}.
+
+\textbf{Store API -- normalizacja komunikacji z serwerem}
+
+Store \texttt{apiStore} odpowiada za standaryzację wszystkich zapytań HTTP wysyłanych do serwera backendowego. Jego głównym celem jest zapewnienie jednolitego interfejsu komunikacji oraz centralizacja logiki obsługi błędów.
+
+\begin{lstlisting}[language=Java, caption=Implementacja store API do komunikacji z serwerem, label=lst:api_store]
+import axios, { type AxiosResponse } from 'axios'
+
+export const useApiStore = defineStore('api', () => {
+  const config = useRuntimeConfig()
+  const baseUrl = config.public.server_url
+
+  function getAxios() {
+    return axios.create({
+      baseURL: baseUrl,
+      headers: { 'Content-Type': 'application/json' },
+      responseType: 'json',
+    })
+  }
+
+  const isResponseOk = (response: AxiosResponse | null): boolean => {
+    return response !== null && 
+           (response.status === 200 || response.status === 201)
+  }
+
+  const sendRequest = async (
+    { url, method, data }:
+    { url: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', 
+      data?: any }
+  ): Promise<AxiosResponse | null> => {
+    try {
+      switch (method) {
+        case 'GET':
+          return await getAxios().get(url)
+        case 'POST':
+          return await getAxios().post(url, data)
+        case 'PUT':
+          return await getAxios().put(url, data)
+        case 'DELETE':
+          return await getAxios().delete(url)
+      }
+    } catch (error) {
+      console.error(error)
+      return null
+    }
+  }
+
+  return { isResponseOk, sendRequest }
+})
+\end{lstlisting}
+
+Store \texttt{apiStore} implementuje dwie kluczowe funkcje. Funkcja \texttt{sendRequest} przyjmuje parametry zapytania (adres URL, metodę HTTP oraz opcjonalne dane) i wykonuje odpowiednie żądanie przy użyciu biblioteki Axios. W przypadku wystąpienia błędu, funkcja przechwytuje wyjątek oraz zwraca wartość \texttt{null}, co pozwala na obsługę błędów w wyższych warstwach aplikacji. Funkcja \texttt{isResponseOk} weryfikuje, czy odpowiedź serwera zakończyła się sukcesem, sprawdzając kod statusu HTTP.
+
+Adres URL serwera backendowego jest pobierany z konfiguracji środowiska uruchomieniowego Nuxt.js (\texttt{useRuntimeConfig}), co pozwala na łatwe przełączanie pomiędzy różnymi środowiskami (development, staging, production) bez konieczności modyfikacji kodu źródłowego.
+
+\textbf{Store kont użytkowników}
+
+Store \texttt{accountStore} odpowiada za zarządzanie danymi dotyczącymi kont graczy. Implementuje operacje CRUD (Create, Read) oraz zapewnia interfejs komunikacji z endpointami backendu związanymi z kontami użytkowników.
+
+\begin{lstlisting}[language=Java, caption=Implementacja store zarządzającego kontami użytkowników, label=lst:account_store]
+import { type IAccount, mapAccount } from '~/models/account'
+
+export const useAccountStore = defineStore('account', () => {
+  const apiStore = useApiStore()
+
+  const getAccount = async (
+    { puuid, username, tag, region }:
+    { puuid?: string, username?: string, tag?: string, 
+      region?: string }
+  ): Promise<IAccount | null> => {
+    const baseUrl = '/v2/account/'
+    const queryParams = new URLSearchParams()
+
+    if (puuid) queryParams.append('puuid', puuid)
+    if (username) queryParams.append('username', username)
+    if (tag) queryParams.append('tag', tag)
+    if (region) queryParams.append('region', region)
+
+    const fullUrl = `${baseUrl}?${queryParams.toString()}`
+    const response = await apiStore.sendRequest({ 
+      url: fullUrl, 
+      method: 'GET' 
+    })
+
+    if (apiStore.isResponseOk(response))
+      return mapAccount(response!.data)
+
+    return null
+  }
+
+  const createAccount = async (
+    { username, tag, region, puuid }:
+    { username?: string, tag?: string, region?: string, 
+      puuid?: string }
+  ): Promise<IAccount | null> => {
+    const url = '/v2/account/'
+    const requestData = { username, tag, region, puuid }
+
+    const response = await apiStore.sendRequest(
+      { url, method: 'POST', data: requestData }
+    )
+
+    if (apiStore.isResponseOk(response))
+      return mapAccount(response!.data)
+
+    return null
+  }
+
+  return { getAccount, createAccount }
+})
+\end{lstlisting}
+
+Store \texttt{accountStore} implementuje dwie podstawowe operacje: \texttt{getAccount} oraz \texttt{createAccount}. Funkcja \texttt{getAccount} konstruuje adres URL z parametrami zapytania (PUUID, nazwa użytkownika, tag, region) oraz wysyła żądanie GET do serwera. W przypadku otrzymania poprawnej odpowiedzi, dane są mapowane do struktury \texttt{IAccount} przy użyciu funkcji \texttt{mapAccount}, co zapewnia spójność typowania w całej aplikacji.
+
+Funkcja \texttt{createAccount} wysyła żądanie POST w celu utworzenia nowego rekordu konta w bazie danych. Operacja ta jest wykorzystywana w przypadku, gdy konto gracza nie istnieje jeszcze w lokalnej bazie danych oraz wymaga pobrania danych z Riot Games API.
+
+\subsubsection{Modele danych}
+
+W celu zapewnienia spójności typowania oraz ułatwienia walidacji danych, zdefiniowano interfejsy TypeScript reprezentujące struktury danych wykorzystywane w aplikacji.
+
+\begin{lstlisting}[language=Java, caption=Definicja interfejsu oraz funkcji mapującej dla konta użytkownika, label=lst:account_model]
+export interface IAccount {
+  gameName: string
+  tagLine: string
+  puuid: string
+  region: string
+}
+
+export function mapAccount(data: any): IAccount {
+  return {
+    gameName: data.gameName || '',
+    tagLine: data.tagLine || '',
+    puuid: data.puuid || '',
+    region: data.region || '',
+  }
+}
+\end{lstlisting}
+
+Interfejs \texttt{IAccount} definiuje strukturę obiektu reprezentującego konto gracza. Funkcja \texttt{mapAccount} przekształca surowe dane otrzymane z API do struktury zgodnej z interfejsem, zapewniając jednocześnie wartości domyślne w przypadku braku danych (puste ciągi znaków). Takie podejście zwiększa odporność aplikacji na niepełne lub nieprawidłowe dane zwracane przez serwer.
+
+\subsubsection{Widok profilu użytkownika}
+
+Głównym punktem prezentacji danych o koncie gracza jest strona profilu użytkownika, która agreguje informacje z różnych źródeł oraz organizuje je w formie zakładek tematycznych.
+
+\begin{lstlisting}[language=Java, caption=Fragment implementacji strony profilu użytkownika, label=lst:account_page]
+const route = useRoute()
+const router = useRouter()
+
+const accountStore = useAccountStore()
+const leagueStore = useLeagueStore()
+
+const loading = ref(false)
+const account = ref<IAccount | null>(null)
+const leagueEntry = ref<ILeagueEntry[]>([])
+const selectedTab = ref(0)
+
+onMounted(async () => {
+  let gameName = ''
+  let tagLine = ''
+
+  try {
+    const params = route.params as { region: string, account: string }
+    const region = params.region.toUpperCase()
+    const accountData = params.account
+
+    if (!accountData.includes('-'))
+      throw new Error('Invalid account format')
+
+    gameName = accountData.split('-')[0]
+    tagLine = accountData.split('-')[1]
+  } catch (error) {
+    router.push('/404')
+    return
+  }
+
+  loading.value = true
+
+  const response = await accountStore.getAccount({ 
+    username: gameName, 
+    tag: tagLine, 
+    region 
+  })
+
+  if (!response) {
+    router.push(`/search-account/${gameName}-${tagLine}`)
+    return
+  }
+
+  account.value = response
+  await findLeagueEntry()
+
+  loading.value = false
+})
+
+async function findLeagueEntry() {
+  if (!account.value || leagueEntry.value.length) return
+  
+  leagueEntry.value = await leagueStore.getLeagueEntry(
+    account.value.puuid
+  )
+}
+\end{lstlisting}
+
+Strona profilu użytkownika implementuje logikę pobierania oraz prezentacji danych w oparciu o parametry ścieżki URL. W momencie montowania komponentu (hook \texttt{onMounted}), następuje parsowanie parametrów adresu URL w celu wyodrębnienia regionu oraz identyfikatora konta w formacie \texttt{gameName-tagLine}. Następnie wykonywane jest zapytanie do store'a \texttt{accountStore} w celu pobrania danych konta.
+
+W przypadku, gdy konto nie zostanie znalezione, użytkownik jest przekierowywany do strony wyszukiwania z podpowiedzią dotyczącą wpisanego konta. Jeśli konto zostanie pomyślnie pobrane, następuje załadowanie dodatkowych danych, takich jak informacje o pozycji rankingowej gracza.
+
+\subsubsection{Komponent prezentacji rangi}
+
+Komponent \texttt{AccountRank} odpowiada za wizualizację informacji o pozycji rankingowej gracza w różnych kolejkach rozgrywek.
+
+\begin{lstlisting}[language=Java, caption=Fragment implementacji komponentu prezentacji rangi użytkownika, label=lst:rank_component]
+const props = defineProps<{
+  leagueEntries: ILeagueEntry[]
+  loading: boolean
+}>()
+
+const soloQueue = computed(() => {
+  const entry = props.leagueEntries.find(
+    e => e.queueType === 'RANKED_SOLO_5x5'
+  )
+  
+  if (!entry) return null
+
+  return {
+    queueType: entry.queueType,
+    wins: entry.wins,
+    losses: entry.losses,
+    winRate: (entry.wins / (entry.wins + entry.losses) * 100)
+              .toFixed(0),
+    tier: entry.tier,
+    rank: entry.rank,
+    leaguePoints: entry.leaguePoints,
+  }
+})
+
+const flexQueue = computed(() => {
+  const entry = props.leagueEntries.find(
+    e => e.queueType === 'RANKED_FLEX_SR'
+  )
+  
+  if (!entry) return null
+
+  return {
+    queueType: entry.queueType,
+    wins: entry.wins,
+    losses: entry.losses,
+    winRate: (entry.wins / (entry.wins + entry.losses) * 100)
+              .toFixed(0),
+    tier: entry.tier,
+    rank: entry.rank,
+    leaguePoints: entry.leaguePoints,
+  }
+})
+\end{lstlisting}
+
+Komponent \texttt{AccountRank} przyjmuje jako właściwości (props) listę wpisów ligowych gracza oraz flagę stanu ładowania. Dane rankingowe są następnie przetwarzane w ramach computed properties, które filtrują oraz formatują informacje dotyczące kolejek Solo/Duo oraz Flex.
+
+Dla każdej kolejki obliczany jest wskaźnik wygranych (winrate) na podstawie liczby zwycięstw oraz porażek. Wykorzystanie computed properties zapewnia reaktywność komponentu -- w przypadku zmiany danych wejściowych, wyświetlane informacje są automatycznie aktualizowane.
+
+Komponent prezentuje dane w formie kart (cards) z wykorzystaniem biblioteki Vuetify, zapewniając spójny oraz estetyczny wygląd interfejsu użytkownika. Każda karta zawiera ikonę reprezentującą rangę gracza, informacje o liczbie punktów ligowych, bilansie zwycięstw i porażek oraz wskaźniku wygranych.
+
+Na rysunku \ref{fig:landing_page} przedstawiono stronę główną aplikacji \textit{LeagueRats}, która stanowi punkt wejścia dla użytkowników. Interfejs został zaprojektowany w sposób minimalistyczny, skupiając uwagę na głównej funkcjonalności -- wyszukiwaniu kont graczy.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{zdjecia/landing-page.png}
+\caption{Strona główna aplikacji LeagueRats z polem wyszukiwania kont użytkowników}
+\label{fig:landing_page}
+\end{figure}
+
+Rysunek \ref{fig:profile_rank} przedstawia widok profilu użytkownika z zakładką prezentującą informacje o pozycji rankingowej gracza. Widoczne są karty przedstawiające rangi w kolejkach Solo/Duo oraz Flex, zawierające ikony rang, liczbę punktów ligowych oraz statystyki zwycięstw i porażek.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{zdjecia/profile-rank.png}
+\caption{Widok profilu użytkownika z prezentacją informacji rankingowych w kolejkach Solo/Duo oraz Flex}
+\label{fig:profile_rank}
+\end{figure}
+
+Na rysunku \ref{fig:profile_history} zaprezentowano zakładkę historii meczów, która przedstawia listę ostatnich rozgrywek użytkownika wraz z kluczowymi statystykami, takimi jak wybrana postać, wynik KDA, wybrane przedmioty oraz wynik meczu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{zdjecia/profile-history.png}
+\caption{Widok historii meczów użytkownika z prezentacją statystyk poszczególnych rozgrywek}
+\label{fig:profile_history}
+\end{figure}
+
+\subsubsection{Przepływ danych w warstwie frontendowej}
+
+Architektura frontendu opiera się na jednokierunkowym przepływie danych, który można przedstawić w następujący sposób:
+
+\begin{enumerate}
+    \item Użytkownik inicjuje akcję (np. wyszukuje konto gracza).
+    \item Komponent strony wywołuje odpowiednią funkcję ze store'a Pinia.
+    \item Store wykonuje zapytanie HTTP do backendu za pośrednictwem \texttt{apiStore}.
+    \item Odpowiedź z serwera jest mapowana do odpowiedniego modelu danych.
+    \item Dane są zapisywane w stanie store'a oraz cache'owane w pamięci przeglądarki.
+    \item Komponenty Vue reaktywnie aktualizują swój widok na podstawie zmienionych danych.
+\end{enumerate}
+
+Taki przepływ danych zapewnia separację logiki biznesowej od warstwy prezentacji, co ułatwia testowanie oraz utrzymanie kodu. Dodatkowo, mechanizm cache'owania danych w store'ach Pinia minimalizuje liczbę zapytań sieciowych, poprawiając wydajność aplikacji oraz komfort użytkowania.
+
+\subsection{Podsumowanie implementacji frontendu}
+
+W niniejszej sekcji przedstawiono kluczowe aspekty implementacji warstwy frontendowej aplikacji \textit{LeagueRats}, koncentrując się na module zarządzania kontami użytkowników. Zaprezentowano implementację stores Pinia odpowiedzialnych za komunikację z serwerem oraz zarządzanie stanem aplikacji, modeli danych zapewniających spójność typowania, a także komponentów Vue realizujących prezentację danych w interfejsie użytkownika.
+
+Zastosowane rozwiązania architektoniczne, takie jak separacja logiki biznesowej w stores, wykorzystanie computed properties dla reaktywności oraz cache'owanie danych, zapewniają wysoką jakość kodu oraz wydajność aplikacji. W kolejnych sekcjach przedstawiono implementację warstwy backendowej oraz strukturę bazy danych, które uzupełniają obraz pełnego stosu technologicznego aplikacji.
+
+\subsection{Implementacja warstwy backendowej}
+
+Warstwa backendowa aplikacji została zaimplementowana w języku Python z wykorzystaniem frameworka FastAPI. Architektura backendu opiera się na modularnej strukturze, w której poszczególne obszary funkcjonalne są zorganizowane w osobnych pakietach zawierających modele danych, logikę biznesową oraz definicje endpointów API.
+
+\subsubsection{Modele danych Pydantic}
+
+Framework FastAPI wykorzystuje bibliotekę Pydantic do definiowania modeli danych oraz automatycznej walidacji parametrów wejściowych. Model \texttt{Account} reprezentuje strukturę konta gracza w warstwie backendowej.
+
+\begin{lstlisting}[language=Python, caption=Definicja modelu konta użytkownika w Pydantic, label=lst:account_model_backend]
+import pydantic
+
+class Account(pydantic.BaseModel):
+    gameName: str
+    tagLine: str
+    puuid: str
+    region: str
+\end{lstlisting}
+
+Model \texttt{Account} dziedziczy po klasie \texttt{BaseModel} biblioteki Pydantic, co zapewnia automatyczną walidację typów danych oraz serializację do formatu JSON. Pola modelu odpowiadają strukturze danych zwracanej przez Riot Games API, co ułatwia mapowanie odpowiedzi oraz eliminuje konieczność ręcznej transformacji danych.
+
+\subsubsection{Endpointy REST API}
+
+Endpointy związane z zarządzaniem kontami użytkowników zostały zdefiniowane w module \texttt{routes.py}, który wykorzystuje mechanizm routingu FastAPI.
+
+\begin{lstlisting}[language=Python, caption=Definicja endpointów API dla operacji na kontach, label=lst:account_routes]
+import fastapi
+from . import functions, models
+
+router = fastapi.APIRouter(prefix="/v2/account")
+
+@router.get("/", response_model=models.Account, status_code=200)
+async def get_account(
+    request: fastapi.Request,
+    region: str = None,
+    username: str = None,
+    tag: str = None,
+    puuid: str = None,
+) -> models.Account:
+    httpx_client = request.app.httpx_client
+    
+    account = await functions.get_account(
+        httpx_client,
+        region=region,
+        username=username,
+        tag=tag,
+        puuid=puuid,
+        save_account=True,
+    )
+    
+    if account is not None:
+        return account
+    
+    raise fastapi.HTTPException(
+        status_code=404, 
+        detail="Account not found"
+    )
+
+@router.post("/", response_model=models.Account, status_code=201)
+async def create_account(
+    request: fastapi.Request,
+    region: str = None,
+    username: str = None,
+    tag: str = None,
+    puuid: str = None,
+) -> models.Account:
+    httpx_client = request.app.httpx_client
+    
+    account = await functions.create_account(
+        httpx_client,
+        region=region,
+        username=username,
+        tag=tag,
+        puuid=puuid,
+    )
+    
+    if account is None:
+        raise fastapi.HTTPException(
+            status_code=404, 
+            detail="Account not found"
+        )
+    
+    return account
+\end{lstlisting}
+
+Endpoint \texttt{GET /v2/account/} przyjmuje opcjonalne parametry zapytania umożliwiające wyszukiwanie konta na podstawie różnych kombinacji identyfikatorów (PUUID, nazwa użytkownika i tag, region). Funkcja asynchroniczna \texttt{get\_account} deleguje logikę biznesową do modułu \texttt{functions}, który odpowiada za komunikację z zewnętrznymi API oraz bazą danych. W przypadku braku wyników, endpoint zwraca błąd HTTP 404 z odpowiednim komunikatem.
+
+Endpoint \texttt{POST /v2/account/} realizuje operację utworzenia nowego rekordu konta w bazie danych. W praktyce, operacja ta wykorzystuje tę samą logikę co \texttt{get\_account}, lecz wymusza zapisanie danych w bazie poprzez parametr \texttt{save\_account}.
+
+\subsubsection{Logika biznesowa -- komunikacja z Riot Games API}
+
+Moduł \texttt{functions.py} zawiera implementację logiki biznesowej związanej z pobieraniem oraz przetwarzaniem danych o kontach użytkowników.
+
+\begin{lstlisting}[language=Python, caption=Funkcja pobierania danych konta z Riot Games API, label=lst:get_account_api]
+import httpx
+import helpers.riot_api as riot_api
+import helpers.regions as regions
+
+async def get_account_from_api(
+    client: httpx.AsyncClient,
+    region: str,
+    username: str = None,
+    tag: str = None,
+    puuid: str = None,
+    save_account: bool = False,
+) -> models.Account | None:
+    if region is None:
+        return None
+    
+    # Pobranie szczegolowych danych konta z API
+    account_details = await _get_account_details(
+        client, region, username=username, tag=tag, puuid=puuid
+    )
+    
+    if account_details is None:
+        return None
+    
+    # Utworzenie modelu Pydantic
+    model = models.Account(
+        gameName=account_details.get("gameName"),
+        tagLine=account_details.get("tagLine"),
+        puuid=account_details.get("puuid"),
+        region=region,
+    )
+    
+    # Opcjonalny zapis do bazy danych
+    if save_account:
+        db_functions.add_or_update_document(
+            "accounts", 
+            model.model_dump()
+        )
+    
+    return model
+
+async def _get_account_details(
+    client: httpx.AsyncClient,
+    region: str,
+    username: str = None,
+    tag: str = None,
+    puuid: str = None,
+) -> dict[str, str] | None:
+    region_data = regions.get_region(region)
+    
+    if region_data is None:
+        return None
+    
+    # Wydobycie regionu routingowego (np. 'europe')
+    routing_region = region_data[2].lower()
+    base_url = f"https://{routing_region}.api.riotgames.com"
+    
+    # Konstrukcja URL w zaleznosci od dostepnych parametrow
+    if puuid is not None:
+        request_url = f"{base_url}/riot/account/v1/accounts/by-puuid/{puuid}"
+    elif username is not None and tag is not None:
+        request_url = f"{base_url}/riot/account/v1/accounts/by-riot-id/{username}/{tag}"
+    else:
+        return None
+    
+    try:
+        response = await client.get(
+            request_url, 
+            headers=riot_api.get_headers()
+        )
+        
+        if response.status_code == 200:
+            return response.json()
+    except Exception:
+        return None
+\end{lstlisting}
+
+Funkcja \texttt{get\_account\_from\_api} realizuje proces pobierania danych konta z Riot Games API. Najpierw wywołuje funkcję pomocniczą \texttt{\_get\_account\_details}, która konstruuje odpowiedni URL zapytania w zależności od dostępnych parametrów (PUUID lub nazwa użytkownika i tag). Funkcja ta wykorzystuje asynchroniczny klient HTTPX do wysłania żądania GET wraz z nagłówkiem zawierającym klucz API.
+
+Po otrzymaniu odpowiedzi, dane są przekształcane do modelu Pydantic \texttt{Account}. Jeśli parametr \texttt{save\_account} jest ustawiony na \texttt{True}, model jest zapisywany do bazy danych Firebase Firestore za pomocą funkcji \texttt{add\_or\_update\_document}.
+
+Kluczowym aspektem implementacji jest wykorzystanie regionu routingowego (np. \texttt{europe}, \texttt{americas}, \texttt{asia}) zamiast konkretnego regionu serwera. Riot Games API wymaga, aby zapytania były kierowane do odpowiedniego regionu routingowego, który agreguje dane z wielu serwerów regionalnych.
+
+\subsubsection{Operacje na bazie danych Firebase Firestore}
+
+Moduł \texttt{database} zawiera funkcje odpowiedzialne za operacje CRUD na bazie danych Firebase Firestore.
+
+\begin{lstlisting}[language=Python, caption=Funkcje operacji CRUD na bazie Firebase Firestore, label=lst:database_functions]
+import database.database as database
+
+def add_or_update_document(
+    collection_name: str, 
+    document_data: dict, 
+    document_id: str = None
+):
+    collection = database.get_collection(collection_name)
+    
+    if collection is None:
+        return None
+    
+    # Jezeli podano ID dokumentu, uzyj go
+    if document_id is not None:
+        document = collection.document(document_id)
+        return document.set(document_data)
+    
+    # Jezeli dokument zawiera pole 'puuid', uzyj go jako ID
+    if (puuid := document_data.get("puuid")) is not None:
+        document = collection.document(puuid)
+        return document.set(document_data)
+    
+    # W przeciwnym razie, pozwol Firestore wygenerowac ID
+    return collection.add(document_data)
+
+def get_account_from_database(
+    region: str = None,
+    username: str = None,
+    tag: str = None,
+    puuid: str = None,
+) -> models.Account | None:
+    collection = database.get_collection("accounts")
+    
+    if collection is None:
+        return None
+    
+    # Wyszukiwanie po PUUID (najszybsze)
+    if puuid is not None:
+        account_doc = collection.document(puuid).get()
+    
+    # Wyszukiwanie po nazwie, tagu i regionie
+    elif username and tag and region:
+        docs = (
+            collection
+            .where("username", "==", username)
+            .where("tag", "==", tag)
+            .where("region", "==", region)
+            .get()
+        )
+        account_doc = docs[0] if len(docs) > 0 else None
+    else:
+        return None
+    
+    # Walidacja istnienia dokumentu
+    if account_doc is None or not account_doc.exists:
+        return None
+    
+    account_data = account_doc.to_dict()
+    
+    # Mapowanie do modelu Pydantic
+    return models.Account(
+        gameName=account_data.get("gameName", ""),
+        tagLine=account_data.get("tagLine", ""),
+        puuid=account_data.get("puuid", ""),
+        region=account_data.get("region", ""),
+    )
+\end{lstlisting}
+
+Funkcja \texttt{add\_or\_update\_document} implementuje uniwersalny mechanizm zapisu dokumentów do kolekcji Firestore. Funkcja ta obsługuje trzy scenariusze: użycie jawnie podanego identyfikatora dokumentu, wykorzystanie pola \texttt{puuid} jako identyfikatora (typowe dla kont użytkowników) lub automatyczne wygenerowanie identyfikatora przez Firestore.
+
+Funkcja \texttt{get\_account\_from\_database} realizuje odczyt danych konta z bazy danych. Wspiera dwa tryby wyszukiwania: po identyfikatorze PUUID (najbardziej efektywny, gdyż PUUID jest używany jako klucz dokumentu) oraz po kombinacji nazwy użytkownika, tagu i regionu (wymaga wykonania zapytania z filtrami).
+
+Wykorzystanie PUUID jako klucza dokumentu w Firestore jest celowym wyborem architektonicznym, który zapewnia szybki dostęp do danych oraz eliminuje konieczność tworzenia dodatkowych indeksów dla tego pola.
+
+\subsubsection{Inicjalizacja aplikacji FastAPI}
+
+Główny plik aplikacji \texttt{main.py} odpowiada za inicjalizację serwera FastAPI, konfigurację middleware'ów oraz zarządzanie cyklem życia zasobów.
+
+\begin{lstlisting}[language=Python, caption=Inicjalizacja aplikacji FastAPI z zarządzaniem zasobami, label=lst:fastapi_main]
+import contextlib
+import fastapi
+import httpx
+from database.database import initialize_app
+from fastapi.middleware.cors import CORSMiddleware
+from account.routes import router as account_router
+
+@contextlib.asynccontextmanager
+async def lifespan(app: fastapi.FastAPI):
+    # Inicjalizacja Firebase
+    firebase_app, firestore_client = initialize_app()
+    app.firebase_app = firebase_app
+    app.firestore_client = firestore_client
+    
+    # Inicjalizacja klienta HTTPX
+    httpx_client = httpx.AsyncClient()
+    app.httpx_client = httpx_client
+    
+    yield  # Serwer dziala
+    
+    # Cleanup po zamknieciu serwera
+    await httpx_client.aclose()
+
+app = fastapi.FastAPI(lifespan=lifespan)
+
+# Konfiguracja CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Rejestracja routerow
+app.include_router(account_router)
+\end{lstlisting}
+
+Funkcja \texttt{lifespan} implementuje zarządzanie zasobami aplikacji za pomocą asynchronicznego context managera. W momencie uruchomienia serwera, inicjalizowane są połączenia z Firebase Firestore oraz tworzony jest globalny klient HTTPX, który jest następnie udostępniany dla wszystkich endpointów poprzez atrybut \texttt{request.app.httpx\_client}.
+
+Wykorzystanie jednego globalnego klienta HTTPX zamiast tworzenia nowego klienta dla każdego żądania jest optymalizacją wydajnościową -- pozwala na ponowne wykorzystanie połączeń HTTP (connection pooling) oraz redukuje narzut związany z tworzeniem nowych sesji.
+
+Po zakończeniu działania serwera (np. w wyniku sygnału zamknięcia), następuje zamknięcie klienta HTTPX, co zapewnia prawidłowe zwolnienie zasobów sieciowych.
+
+\subsubsection{Zarządzanie kluczem API}
+
+Klucz produkcyjny Riot Games API jest przechowywany w pliku \texttt{.env} jako zmienna środowiskowa \texttt{RIOT\_API\_KEY}. Funkcja pomocnicza \texttt{get\_headers} w module \texttt{riot\_api} odpowiada za konstruowanie nagłówków HTTP zawierających klucz autoryzacyjny.
+
+\begin{lstlisting}[language=Python, caption=Funkcja zwracająca nagłówki z kluczem API, label=lst:riot_headers]
+import os
+
+def get_headers() -> dict[str, str]:
+    return {
+        "X-Riot-Token": os.getenv("RIOT_API_KEY", ""),
+    }
+\end{lstlisting}
+
+Przechowywanie klucza API w zmiennych środowiskowych zapewnia, że poufne dane nie są obecne w kodzie źródłowym aplikacji oraz mogą być łatwo zmieniane w różnych środowiskach (development, staging, production) bez konieczności modyfikacji kodu.
+
+\subsection{Podsumowanie implementacji backendu}
+
+W niniejszej sekcji przedstawiono szczegóły implementacyjne warstwy backendowej aplikacji \textit{LeagueRats}, koncentrując się na module zarządzania kontami użytkowników. Zaprezentowano strukturę modeli Pydantic, definicje endpointów REST API, logikę komunikacji z Riot Games API oraz operacje na bazie danych Firebase Firestore.
+
+Kluczowe decyzje architektoniczne, takie jak wykorzystanie asynchronicznego klienta HTTPX, zarządzanie cyklem życia zasobów w FastAPI oraz przechowywanie PUUID jako klucza dokumentu w Firestore, zostały podjęte w celu zapewnienia wysokiej wydajności oraz skalowalności systemu. W kolejnej sekcji przedstawiono szczegółową strukturę bazy danych oraz relacje pomiędzy poszczególnymi kolekcjami.
+
+\subsection{Szczegółowa struktura bazy danych}
+
+Baza danych Firebase Firestore została zaprojektowana w oparciu o model dokumentowy, który charakteryzuje się elastycznością struktury oraz możliwością przechowywania zagnieżdżonych obiektów. W przeciwieństwie do relacyjnych baz danych, które wymagają ścisłego schematu tabel, Firestore pozwala na przechowywanie dokumentów o różnych strukturach w ramach tej samej kolekcji, co ułatwia adaptację do zmieniających się wymagań aplikacji.
+
+\subsubsection{Kolekcja accounts}
+
+Kolekcja \texttt{accounts} przechowuje podstawowe informacje o kontach graczy. Każdy dokument jest identyfikowany przez PUUID użytkownika, co zapewnia szybki dostęp do danych oraz eliminuje duplikację rekordów. Na rysunku \ref{fig:db_accounts} przedstawiono strukturę dokumentu w kolekcji \texttt{accounts}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.3\textwidth]{zdjecia/diagram_bazy_danych-account.jpg}
+\caption{Struktura dokumentu w kolekcji \texttt{accounts} zawierająca podstawowe informacje o koncie gracza}
+\label{fig:db_accounts}
+\end{figure}
+
+\textbf{Struktura dokumentu:}
+\begin{itemize}
+    \item \texttt{accountId} (string) -- dodatkowy identyfikator konta
+    \item \texttt{gameName} (string) -- nazwa użytkownika widoczna w grze
+    \item \texttt{id} (string) -- wewnętrzny identyfikator
+    \item \texttt{profileIconId} (int) -- identyfikator ikony profilu gracza
+    \item \texttt{puuid} (string) -- unikalny identyfikator gracza (klucz dokumentu)
+    \item \texttt{region} (string) -- region serwera (np. EUW, NA, KR)
+    \item \texttt{summonerLevel} (int) -- poziom konta gracza
+    \item \texttt{tagLine} (string) -- tag użytkownika (np. \#EUW)
+\end{itemize}
+
+Kolekcja ta stanowi fundament systemu -- każde zapytanie o dane gracza rozpoczyna się od pobrania informacji z tej kolekcji, która następnie służy jako punkt wyjścia do pobierania bardziej szczegółowych danych.
+
+\subsubsection{Kolekcja pro\_players}
+
+Kolekcja \texttt{pro\_players} przechowuje informacje o profesjonalnych zawodnikach e-sportowych. Struktura tej kolekcji jest hierarchiczna -- dokumenty są organizowane według regionów ligowych oraz drużyn. Rysunek \ref{fig:db_pro_players} ilustruje strukturę dokumentu profesjonalnego gracza.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.3\textwidth]{zdjecia/diagram_bazy_danych-pro_players.jpg}
+\caption{Struktura dokumentu w kolekcji \texttt{pro\_players} przechowująca dane profesjonalnych zawodników}
+\label{fig:db_pro_players}
+\end{figure}
+
+\textbf{Struktura dokumentu:}
+\begin{itemize}
+    \item \texttt{player} (string) -- pseudonim zawodnika
+    \item \texttt{puuid} (array[string]) -- lista identyfikatorów PUUID wszystkich kont gracza
+    \item \texttt{region} (string) -- region ligowy (LEC, LCS, LCK, LPL)
+    \item \texttt{team} (string) -- skrót nazwy drużyny
+    \item \texttt{role} (string) -- pozycja gracza (top, jungle, mid, adc, support)
+    \item \texttt{socialMedia} (object | null) -- obiekt zawierający linki do mediów społecznościowych gracza
+\end{itemize}
+
+Kolekcja ta umożliwia szybkie wyszukiwanie zawodników według drużyny oraz regionu, a także mapowanie kont rankingowych na profesjonalnych graczy. Pole \texttt{puuid} jest tablicą, ponieważ profesjonalni gracze często posiadają wiele kont na różnych serwerach.
+
+\subsubsection{Kolekcja match\_history}
+
+Kolekcja \texttt{match\_history} przechowuje referencje do meczów rozegranych przez poszczególnych graczy. Dokumenty w tej kolekcji zawierają zarówno metadane dotyczące historii meczów, jak i szczegółowe informacje o poszczególnych rozgrywkach. Rysunek \ref{fig:db_match_history} przedstawia kompleksową strukturę dokumentu meczu wraz z jego zagnieżdżonymi obiektami.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{zdjecia/diagram_bazy_danych-match_history.jpg}
+\caption{Szczegółowa struktura dokumentu w kolekcji \texttt{match\_history} ilustrująca relacje między obiektami MatchInfo, ParticipantStats, Team oraz zagnieżdżonymi strukturami Perks}
+\label{fig:db_match_history}
+\end{figure}
+
+\textbf{Struktura głównego dokumentu:}
+\begin{itemize}
+    \item \texttt{metadata} (MatchMetadata) -- metadane dotyczące historii meczów
+    \item \texttt{info} (MatchInfo) -- szczegółowe informacje o meczu
+\end{itemize}
+
+\textbf{Struktura obiektu MatchMetadata:}
+\begin{itemize}
+    \item \texttt{matchId} (string) -- unikalny identyfikator meczu
+    \item \texttt{participants} (array[string]) -- lista PUUID uczestników meczu
+\end{itemize}
+
+\textbf{Struktura obiektu MatchInfo:}
+\begin{itemize}
+    \item \texttt{gameDuration} (int) -- czas trwania gry w sekundach
+    \item \texttt{gameMode} (string) -- tryb rozgrywki (CLASSIC, ARAM)
+    \item \texttt{gameStartTimestamp} (int) -- timestamp rozpoczęcia gry
+    \item \texttt{gameType} (string) -- typ gry (MATCHED\_GAME)
+    \item \texttt{gameVersion} (string) -- wersja klienta gry
+    \item \texttt{mapId} (int) -- identyfikator mapy
+    \item \texttt{participants} (array[ParticipantStats]) -- tablica statystyk uczestników
+    \item \texttt{platformId} (string) -- identyfikator platformy
+    \item \texttt{queueId} (int) -- identyfikator kolejki rozgrywkowej
+    \item \texttt{teams} (array[Team]) -- tablica danych drużynowych
+\end{itemize}
+
+Obiekt \texttt{ParticipantStats} zawiera ponad 50 pól opisujących szczegółowe statystyki gracza w meczu, w tym: liczbę zabójstw, śmierci, asyst, zdobyte złoto, zadane obrażenia, zakupione przedmioty (item0--item6), wybrane runy (perks), zaklęcia przyzywacza oraz wiele innych metryk. Ze względu na obszerność struktury, pełna lista pól została pominięta, lecz kluczowe elementy obejmują:
+
+\begin{itemize}
+    \item \texttt{kills, deaths, assists} (int) -- podstawowe statystyki KDA
+    \item \texttt{championId, championName} (int, string) -- wybrana postać
+    \item \texttt{goldEarned} (int) -- zdobyte złoto
+    \item \texttt{item0--item6} (int) -- identyfikatory zakupionych przedmiotów
+    \item \texttt{puuid, riotIdGameName, riotIdTagline} (string) -- identyfikatory gracza
+    \item \texttt{win} (bool) -- informacja o zwycięstwie
+    \item \texttt{perks} (MatchHistoryPerks) -- obiekt zawierający wybrane runy
+\end{itemize}
+
+\subsubsection{Kolekcja active\_pro\_games}
+
+Kolekcja \texttt{active\_pro\_games} przechowuje informacje o aktualnie trwających rozgrywkach profesjonalnych graczy. Dane w tej kolekcji są automatycznie aktualizowane poprzez cykliczne zapytania do Riot Games API. Rysunek \ref{fig:db_active_pro_games} przedstawia strukturę dokumentu aktywnej gry wraz z obiektami uczestników oraz zbanowanych postaci.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{zdjecia/diagram_bazy_danych-active_match.jpg}
+\caption{Struktura dokumentu w kolekcji \texttt{active\_pro\_games} przedstawiająca dane aktywnej rozgrywki, uczestników oraz zbanowanych postaci}
+\label{fig:db_active_pro_games}
+\end{figure}
+
+\textbf{Struktura dokumentu:}
+\begin{itemize}
+    \item \texttt{gameId} (int) -- unikalny identyfikator rozgrywki
+    \item \texttt{gameType} (string) -- typ gry
+    \item \texttt{gameStartTime} (int) -- timestamp rozpoczęcia gry
+    \item \texttt{mapId} (int) -- identyfikator mapy
+    \item \texttt{gameLength} (int) -- aktualny czas trwania gry
+    \item \texttt{gameMode} (string) -- tryb rozgrywki
+    \item \texttt{bannedChampions} (array[BannedChampion]) -- lista zbanowanych postaci
+    \item \texttt{participants} (array[Participant]) -- lista uczestników meczu
+    \item \texttt{platformId} (string) -- identyfikator platformy
+    \item \texttt{gameQueueConfigId} (string) -- identyfikator konfiguracji kolejki
+\end{itemize}
+
+Obiekt \texttt{Participant} zawiera informacje o graczu w aktywnej rozgrywce:
+\begin{itemize}
+    \item \texttt{championId} (int) -- wybrana postać
+    \item \texttt{perks} (Perks) -- wybrane runy
+    \item \texttt{teamId} (int) -- identyfikator drużyny
+    \item \texttt{riotId, gameName, tagLine} (string) -- identyfikatory gracza
+    \item \texttt{puuid} (string) -- unikalny identyfikator gracza
+    \item \texttt{spell1Id, spell2Id} (int) -- zaklęcia przyzywacza
+\end{itemize}
+
+\subsubsection{Kolekcja live\_streams}
+
+Kolekcja \texttt{live\_streams} przechowuje informacje o aktywnych transmisjach na platformie Twitch prowadzonych przez profesjonalnych graczy. Rysunek \ref{fig:db_live_streams} przedstawia prostą strukturę dokumentu transmisji.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.3\textwidth]{zdjecia/diagram_bazy_danych-live_streams.jpg}
+\caption{Struktura dokumentu w kolekcji \texttt{live\_streams} zawierająca informacje o transmisjach Twitch profesjonalnych graczy}
+\label{fig:db_live_streams}
+\end{figure}
+
+\textbf{Struktura dokumentu:}
+\begin{itemize}
+    \item \texttt{player} (string) -- pseudonim zawodnika
+    \item \texttt{region} (string) -- region ligowy
+    \item \texttt{team} (string) -- nazwa drużyny
+    \item \texttt{twitch} (string) -- nazwa kanału Twitch
+\end{itemize}
+
+Kolekcja ta jest wykorzystywana do integracji z platformą Twitch -- aplikacja okresowo sprawdza, czy kanały zarejestrowane w tej kolekcji prowadzą transmisje na żywo, a następnie prezentuje tę informację użytkownikom.
+
+\subsubsection{Kolekcja leaderboard}
+
+Kolekcja \texttt{leaderboard} przechowuje rankingi najlepszych graczy w poszczególnych regionach. Dokumenty są organizowane hierarchicznie według regionu oraz poziomu ligi. Rysunek \ref{fig:db_leaderboard} ilustruje strukturę dokumentu rankingowego gracza.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.3\textwidth]{zdjecia/diagram_bazy_danych-leaderboard.jpg}
+\caption{Struktura dokumentu w kolekcji \texttt{leaderboard} przechowująca dane graczy z najwyższych lig rankingowych}
+\label{fig:db_leaderboard}
+\end{figure}
+
+\textbf{Struktura dokumentu:}
+\begin{itemize}
+    \item \texttt{gameName} (string) -- nazwa użytkownika
+    \item \texttt{league} (string) -- poziom ligi (Challenger, Grandmaster)
+    \item \texttt{leaguePoints} (int) -- liczba punktów ligowych
+    \item \texttt{puuid} (string) -- unikalny identyfikator gracza
+    \item \texttt{losses} (int) -- liczba porażek
+    \item \texttt{wins} (int) -- liczba zwycięstw
+    \item \texttt{rank} (string) -- pozycja w rankingu
+    \item \texttt{tagLine} (string) -- tag użytkownika
+\end{itemize}
+
+Kolekcja ta jest aktualizowana cyklicznie poprzez zapytania do endpointu Riot Games API zwracającego listę graczy w najwyższych ligach.
+
+\subsubsection{Kolekcja champion\_history}
+
+Kolekcja \texttt{champion\_history} przechowuje historyczne dane dotyczące statystyk poszczególnych postaci w rozgrywkach profesjonalnych. Struktura ta wykorzystuje podkolekcje (\textit{subcollections}) w celu hierarchicznego organizowania danych. Rysunek \ref{fig:db_champion_history} przedstawia kompleksową strukturę kolekcji wraz z podkolekcją \texttt{matches} oraz relacjami między zagnieżdżonymi obiektami.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{zdjecia/diagram_bazy_danych-champion_history.jpg}
+\caption{Struktura kolekcji \texttt{champion\_history} z podkolekcją \texttt{matches} ilustrująca hierarchiczne przechowywanie danych o meczach dla każdej postaci wraz z szczegółowymi statystykami uczestników}
+\label{fig:db_champion_history}
+\end{figure}
+
+\textbf{Struktura głównego dokumentu:}
+\begin{itemize}
+    \item \texttt{games} (int) -- liczba rozegranych gier daną postacią
+    \item \texttt{wins} (int) -- liczba zwycięstw
+    \item \texttt{losses} (int) -- liczba porażek
+\end{itemize}
+
+Każdy dokument w kolekcji \texttt{champion\_history} posiada podkolekcję \texttt{matches}, która zawiera szczegółowe informacje o poszczególnych meczach, w których dana postać została wybrana. Struktura dokumentów w podkolekcji \texttt{matches} jest analogiczna do struktury kolekcji \texttt{match\_history}.
+
+\subsubsection{Kolekcja help}
+
+Kolekcja \texttt{help} przechowuje dane pomocnicze oraz konfiguracyjne wykorzystywane przez aplikację. Zawiera trzy główne podkolekcje przedstawione na rysunku \ref{fig:db_help}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{zdjecia/diagram_bazy_danych-help.jpg}
+\caption{Struktura kolekcji \texttt{help} z podkolekcjami \texttt{champions}, \texttt{runes} oraz \texttt{version} służącymi do przechowywania danych konfiguracyjnych aplikacji}
+\label{fig:db_help}
+\end{figure}
+
+Kolekcja zawiera trzy podkolekcje:
+
+\begin{itemize}
+    \item \textbf{champions} -- słownik wszystkich postaci dostępnych w grze wraz z ich identyfikatorami oraz metadanymi
+    \item \textbf{runes} -- słownik wszystkich run dostępnych w grze wraz z ich identyfikatorami, ikonami oraz opisami
+    \item \textbf{version} -- aktualną wersję klienta gry, wykorzystywaną do pobierania odpowiednich zasobów graficznych
+\end{itemize}
+
+Kolekcja ta jest aktualizowana automatycznie poprzez zapytania do Data Dragon API udostępnianego przez Riot Games, które zawiera statyczne dane dotyczące elementów gry.
+
+\subsubsection{Relacje między kolekcjami}
+
+W bazie danych Firestore relacje pomiędzy dokumentami nie są realizowane poprzez klucze obce, jak w relacyjnych bazach danych, lecz poprzez przechowywanie identyfikatorów dokumentów jako pól w innych dokumentach. Kluczowe relacje w aplikacji \textit{LeagueRats} obejmują:
+
+\begin{itemize}
+    \item \textbf{accounts $\leftrightarrow$ pro\_players} -- pole \texttt{puuid} w kolekcji \texttt{pro\_players} odnosi się do dokumentów w kolekcji \texttt{accounts}, co pozwala na identyfikację kont należących do profesjonalnych zawodników.
+    \item \textbf{match\_history $\rightarrow$ accounts} -- pole \texttt{participants} w obiekcie \texttt{MatchMetadata} zawiera listę identyfikatorów PUUID uczestników meczu, które odnoszą się do dokumentów w kolekcji \texttt{accounts}.
+    \item \textbf{champion\_history $\rightarrow$ matches} -- podkolekcja \texttt{matches} w dokumentach kolekcji \texttt{champion\_history} zawiera szczegółowe dane meczów, w których dana postać została wybrana.
+    \item \textbf{live\_streams $\leftrightarrow$ pro\_players} -- pole \texttt{player} oraz \texttt{team} w kolekcji \texttt{live\_streams} odnosi się do dokumentów w kolekcji \texttt{pro\_players}.
+\end{itemize}
+
+Takie podejście do relacji jest typowe dla baz NoSQL oraz pozwala na szybkie odczyty danych bez konieczności wykonywania złożonych operacji JOIN, które są kosztowne obliczeniowo w systemach rozproszonych.
+
+\subsection{Podsumowanie rozdziału implementacji}
+
+W niniejszym rozdziale przedstawiono szczegółową implementację aplikacji \textit{LeagueRats}, obejmującą zarówno warstwę frontendową, backendową, jak i strukturę bazy danych. Zaprezentowano konkretne rozwiązania kodowe, modele danych oraz logikę biznesową na przykładzie modułu zarządzania kontami użytkowników, który stanowi fundament funkcjonalny całego systemu.
+
+Kluczowe elementy implementacji obejmują: wykorzystanie stores Pinia do zarządzania stanem aplikacji oraz cache'owania danych po stronie klienta, implementację asynchronicznych endpointów REST API w FastAPI, komunikację z Riot Games API za pomocą biblioteki HTTPX oraz projektowanie elastycznej struktury bazy danych w Firebase Firestore.
+
+Zastosowane rozwiązania architektoniczne, takie jak separacja logiki biznesowej, wykorzystanie modeli Pydantic do walidacji danych, przechowywanie PUUID jako klucza dokumentu w Firestore oraz zarządzanie cyklem życia zasobów w FastAPI, zapewniają wysoką jakość kodu, wydajność oraz skalowalność systemu.
+
+\subsection{Infrastruktura i wdrożenie}
+
+Ostatnia sekcja rozdziału implementacyjnego poświęcona jest architekturze infrastruktury aplikacji \textit{LeagueRats} oraz procesowi wdrażania poszczególnych komponentów do środowiska produkcyjnego. Zastosowane rozwiązania opierają się na usługach chmurowych Google Cloud Platform oraz Firebase, co zapewnia wysoką dostępność, skalowalność oraz łatwość zarządzania aplikacją.
+
+\subsubsection{Hosting aplikacji frontendowej}
+
+Aplikacja frontendowa została wdrożona na platformie \textbf{Firebase Hosting} \cite{firebasehosting2024docs}, która oferuje globalną sieć dystrybucji treści (CDN), automatyczne certyfikaty SSL oraz wsparcie dla aplikacji typu Single Page Application (SPA). Firebase Hosting zapewnia szybkie dostarczanie zasobów statycznych (HTML, CSS, JavaScript) użytkownikom niezależnie od ich lokalizacji geograficznej, co przekłada się na krótki czas ładowania aplikacji.
+
+Główne zalety Firebase Hosting w kontekście projektu \textit{LeagueRats}:
+\begin{itemize}
+    \item \textbf{Automatyczne skalowanie} -- infrastruktura automatycznie dostosowuje się do obciążenia ruchu, nie wymagając ręcznej konfiguracji serwerów.
+    \item \textbf{Certyfikaty SSL} -- automatyczne generowanie oraz odnawianie certyfikatów SSL, zapewniające bezpieczne połączenia HTTPS.
+    \item \textbf{CDN} -- globalna dystrybucja treści minimalizuje opóźnienia oraz przyspiesza ładowanie aplikacji dla użytkowników z różnych regionów świata.
+    \item \textbf{Wersjonowanie deploymentów} -- możliwość szybkiego powrotu do poprzedniej wersji aplikacji w przypadku wykrycia błędów w produkcji.
+\end{itemize}
+
+\subsubsection{Automatyzacja wdrożenia frontendu -- GitHub Actions}
+
+W celu automatyzacji procesu wdrażania aplikacji frontendowej, zaimplementowano pipeline CI/CD (Continuous Integration / Continuous Deployment) z wykorzystaniem \textbf{GitHub Actions} \cite{githubactions2024docs}. Pipeline jest uruchamiany automatycznie przy każdym push'u na główną gałąź repozytorium (\texttt{main}), co eliminuje konieczność ręcznego budowania oraz wdrażania aplikacji.
+
+\textbf{Proces automatycznego wdrożenia:}
+\begin{enumerate}
+    \item Developer wykonuje commit oraz push zmian do gałęzi \texttt{main} w repozytorium GitHub.
+    \item GitHub Actions wykrywa nowy push i uruchamia zdefiniowany workflow.
+    \item Workflow instaluje zależności projektu (\texttt{npm install}).
+    \item Workflow buduje aplikację produkcyjną (\texttt{npm run build}), generując zoptymalizowane zasoby statyczne.
+    \item Workflow wdraża zbudowaną aplikację do Firebase Hosting (\texttt{firebase deploy}).
+    \item Nowa wersja aplikacji jest automatycznie dostępna dla użytkowników.
+\end{enumerate}
+
+Automatyzacja procesu wdrożenia znacząco przyspiesza czas dostarczania nowych funkcjonalności oraz poprawek do użytkowników końcowych, a także minimalizuje ryzyko błędów związanych z ręcznym wdrażaniem aplikacji.
+
+\subsubsection{Konteneryzacja i deployment backendu}
+
+Aplikacja backendowa została skonteneryzowana z wykorzystaniem technologii \textbf{Docker} \cite{docker2024docs}, co zapewnia spójność środowiska uruchomieniowego niezależnie od infrastruktury, na której aplikacja jest wdrażana. Dockerfile definiuje wszystkie zależności oraz kroki niezbędne do uruchomienia serwera FastAPI.
+
+\textbf{Budowanie i przechowywanie obrazów Docker}
+
+Proces budowania obrazu Docker oraz jego publikacji do rejestru składa się z dwóch kroków wykonywanych za pomocą pojedynczej komendy:
+
+\begin{enumerate}
+    \item \textbf{Budowanie obrazu Docker} -- wykonanie komendy \texttt{docker build} tworzy obraz kontenera zawierający aplikację backendową wraz ze wszystkimi zależnościami.
+    \item \textbf{Publikacja do Artifact Registry} -- zbudowany obraz jest przesyłany do \textbf{Google Cloud Artifact Registry} \cite{artifactregistry2024docs}, który pełni rolę prywatnego rejestru kontenerów w ekosystemie Google Cloud Platform.
+\end{enumerate}
+
+Artifact Registry oferuje bezpieczne przechowywanie obrazów Docker z kontrolą dostępu oraz integracją z innymi usługami GCP. Wykorzystanie pojedynczej komendy do budowania oraz publikacji obrazu upraszcza proces wdrażania nowych wersji backendu.
+
+\textbf{Uruchomienie backendu na Cloud Run}
+
+Po opublikowaniu obrazu Docker do Artifact Registry, następuje ręczne wdrożenie aplikacji backendowej na platformie \textbf{Google Cloud Run} \cite{cloudrun2024docs}. Cloud Run to w pełni zarządzana platforma serverless, która automatycznie uruchamia kontenery Docker w odpowiedzi na przychodzące żądania HTTP oraz skaluje aplikację w zależności od obciążenia.
+
+\textbf{Proces wdrożenia na Cloud Run:}
+\begin{enumerate}
+    \item Administrator wybiera nową wersję obrazu Docker z Artifact Registry w konsoli Cloud Run.
+    \item Cloud Run tworzy nową rewizję usługi, która zastępuje poprzednią wersję aplikacji.
+    \item Platforma automatycznie konfiguruje load balancing oraz routing ruchu do nowej wersji.
+    \item Poprzednie wersje pozostają dostępne w historii rewizji, umożliwiając szybki rollback w przypadku problemów.
+\end{enumerate}
+
+\textbf{Automatyczne skalowanie:}
+
+Cloud Run automatycznie zarządza liczbą uruchomionych instancji kontenera w zależności od bieżącego obciążenia. W przypadku wzrostu ruchu, platforma tworzy dodatkowe instancje aplikacji, co zapewnia niskie opóźnienia oraz wysoką dostępność. Gdy ruch spada, liczba instancji jest redukowana, co minimalizuje koszty operacyjne. Google Cloud Platform jest w pełni odpowiedzialny za zarządzanie infrastrukturą, monitorowanie oraz skalowanie aplikacji, co eliminuje konieczność ręcznej administracji serwerami.
+
+Kluczowe cechy automatycznego skalowania Cloud Run:
+\begin{itemize}
+    \item \textbf{Skalowanie do zera} -- w przypadku braku ruchu, liczba instancji może zostać zredukowana do zera, co eliminuje koszty w okresach niskiej aktywności.
+    \item \textbf{Szybkie uruchamianie} -- nowe instancje są uruchamiane w ciągu kilku sekund, co zapewnia płynne skalowanie podczas nagłych skoków ruchu.
+    \item \textbf{Limitowanie} -- możliwość ustawienia maksymalnej liczby instancji, co pozwala na kontrolę kosztów oraz zapobieganie nadmiernemu obciążeniu zewnętrznych API.
+    \item \textbf{Zarządzane przez Google} -- platforma automatycznie zarządza całą infrastrukturą, w tym serwerami, siecią oraz load balancingiem, co pozwala deweloperom skupić się wyłącznie na kodzie aplikacji.
+\end{itemize}
+
+\subsubsection{Bezpieczeństwo i kontrola dostępu}
+
+Infrastruktura aplikacji została zaprojektowana z uwzględnieniem najlepszych praktyk bezpieczeństwa:
+
+\begin{itemize}
+    \item \textbf{Zmienne środowiskowe} -- klucz API Riot Games oraz dane uwierzytelniające Firebase są przechowywane jako zmienne środowiskowe w Cloud Run, co zapobiega ich przypadkowemu ujawnieniu w kodzie źródłowym.
+    \item \textbf{Prywatne rejestry} -- obrazy Docker są przechowywane w prywatnym rejestrze Artifact Registry z ograniczonym dostępem.
+    \item \textbf{HTTPS} -- cała komunikacja pomiędzy klientem a serwerem jest szyfrowana za pomocą protokołu HTTPS.
+    \item \textbf{CORS} -- konfiguracja Cross-Origin Resource Sharing zapewnia, że backend akceptuje żądania wyłącznie z autoryzowanych domen.
+\end{itemize}
+
+\subsubsection{Podsumowanie infrastruktury}
+
+Wykorzystanie Firebase Hosting dla aplikacji frontendowej wraz z automatyzacją wdrożenia poprzez GitHub Actions zapewnia szybkie dostarczanie nowych wersji do użytkowników. Konteneryzacja backendu oraz jego uruchomienie na platformie Cloud Run gwarantuje skalowalność oraz wysoką dostępność systemu przy jednoczesnej minimalizacji kosztów operacyjnych.
+
+Zastosowane rozwiązania infrastrukturalne umożliwiają łatwe zarządzanie aplikacją, szybkie wdrażanie poprawek oraz automatyczne skalowanie w odpowiedzi na zmieniające się obciążenie. Całość infrastruktury jest w pełni zarządzana przez Google Cloud Platform, co eliminuje konieczność administrowania serwerami oraz pozwala na skupienie się na rozwoju funkcjonalności aplikacji. W kolejnym rozdziale przedstawiono podsumowanie pracy oraz wnioski płynące z realizacji projektu.

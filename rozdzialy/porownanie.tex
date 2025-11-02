@@ -1,0 +1,71 @@
+\section{Istniejące rozwiązania}
+\label{chap:istniejace_rozwiazania}
+\markboth{ISTNIEJĄCE ROZWIĄZANIA}{ISTNIEJĄCE ROZWIĄZANIA}
+
+Na przestrzeni lat powstało wiele aplikacji i serwisów internetowych tworzonych przez ogromną społeczność graczy \textit{League of Legends}. Ich głównym celem jest ułatwienie dostępu do danych gromadzonych i udostępnianych przez oficjalne API, a także wspieranie graczy w analizie rozgrywek, planowaniu strategii czy monitorowaniu własnych postępów. Wiele z tych narzędzi koncentruje się na wąskich obszarach — jedne specjalizują się w prezentacji statystyk indywidualnych, inne w dostarczaniu informacji o profesjonalnych turniejach e-sportowych, a jeszcze inne w zestawieniach rankingowych lub analizie popularności poszczególnych bohaterów.  
+
+Celem projektu \textit{LeagueRats} było stworzenie rozwiązania, które w sposób spójny i intuicyjny łączy te dwa światy: \textbf{profesjonalnych rozgrywek e-sportowych} oraz \textbf{indywidualnych kont graczy}. Dzięki temu aplikacja nie tylko umożliwia śledzenie ulubionych drużyn i zawodników, lecz także pozwala zwykłemu graczowi sprawdzić szczegółowe informacje dotyczące jego własnych statystyk, a nawet porównać je z wynikami znajomych.  
+
+Kluczowym założeniem przy projektowaniu systemu była \textbf{prostota, przejrzystość i responsywność} interfejsu użytkownika, tak aby niezależnie od poziomu doświadczenia każdy mógł swobodnie korzystać z aplikacji, zarówno na komputerze, jak i na urządzeniach mobilnych. W ten sposób \textit{LeagueRats} staje się narzędziem uniwersalnym, które integruje dane z różnych obszarów i prezentuje je w zrozumiały sposób, bez konieczności posługiwania się kilkoma różnymi serwisami.  
+
+W kolejnej części została przedstawiona analiza porównawcza wybranych istniejących rozwiązań, co pozwala lepiej zobrazować miejsce, jakie zajmuje \textit{LeagueRats} w ekosystemie aplikacji związanych z \textit{League of Legends}.
+
+\subsection{Porównanie istniejących rozwiązań}
+
+W celu lepszego zobrazowania miejsca, jakie zajmuje aplikacja LeagueRats w ekosystemie narzędzi analitycznych dla gry League of Legends, przeprowadzono analizę porównawczą z trzema popularnymi serwisami dostępnymi na rynku. Wybrane aplikacje reprezentują różne podejścia do prezentacji danych udostępnianych przez Riot Games API i cieszą się uznaniem w społeczności graczy.
+
+Serwis OP.GG \cite{opgg2024} należy do najbardziej rozpoznawalnych platform statystycznych, oferując szeroki zakres funkcji analitycznych dla graczy indywidualnych. Platforma Tracking the Pros \cite{trackingthepros2024} specjalizuje się w monitorowaniu rozgrywek profesjonalnych zawodników, umożliwiając śledzenie ich aktywności na serwerach rankingowych. Z kolei ProBuilds.net \cite{probuilds2024} koncentruje się na prezentacji buildów przedmiotowych oraz konfiguracji run używanych przez profesjonalistów dla poszczególnych bohaterów.
+
+W tabeli \ref{tab:porownanie_aplikacji} przedstawiono szczegółowe zestawienie funkcjonalności oraz charakterystyk wybranych rozwiązań. Porównanie obejmuje kluczowe aspekty użytkowe, techniczne oraz zakres oferowanych danych, co pozwala na obiektywną ocenę mocnych stron każdego z serwisów.
+
+\begin{table}[H]
+\centering
+\caption{Porównanie funkcjonalności wybranych aplikacji analitycznych}
+\label{tab:porownanie_aplikacji}
+\begin{tabularx}{\textwidth}{|l|X|X|X|X|}
+\hline
+\textbf{Kryterium} & \textbf{LeagueRats} & \textbf{OP.GG} & \textbf{Tracking the Pros} & \textbf{ProBuilds} \\
+\hline
+\textbf{Rok powstania} & 2024 & 2013 & 2014 & 2013 \\
+\hline
+\textbf{Główny cel} & Monitoring pro-graczy, kont zwykłych użytkowników i integracją live streamów & Kompleksowa analiza statystyk i kont graczy & Śledzenie rozgrywek profesjonalnych zawodników & Prezentacja buildów pro-graczy \\
+\hline
+\textbf{Statystyki gracza} & Tak & Tak & Nie & Tak \\
+\hline
+\textbf{Historia meczów} & Tak & Tak & Nie & Tak \\
+\hline
+\textbf{Baza pro-graczy} & Tak & Nie & Tak & Tak \\
+\hline
+\textbf{Integracja Twitch} & Tak & Nie & Tak & Nie \\
+\hline
+\textbf{Śledzenie gry na żywo} & Tak & Tak & Tak & Nie \\
+\hline
+\textbf{Analiza buildów} & Podstawowa & Podstawowa & Podstawowa & Zaawansowana \\
+\hline
+\textbf{Statystyki postaci} & Tak & Tak & Nie & Tak \\
+\hline
+\textbf{Rankingi regionalne} & Tak & Tak & Nie & Nie \\
+\hline
+\textbf{Responsywność} & Pełna & Częściowa & Częściowa & Pełna \\
+\hline
+\textbf{Wielojęzyczność} & Angielski & Wiele języków & Angielski & Angielski \\
+\hline
+\textbf{Model biznesowy} & Darmowy & Freemium & Darmowy & Freemium \\
+\hline
+\textbf{Unikalna cecha} & Scentralizowane śledzenie streamów pro-graczy & Najbogatsza baza statystyk i kont & Największa baza profesjonalnych kont & Szczegółowa analiza buildów \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Podsumowanie porównania}
+
+Analiza porównawcza pozwala stwierdzić, że każde z przedstawionych rozwiązań charakteryzuje się odmiennymi priorytetami funkcjonalnymi.
+
+\begin{itemize}
+  \item Serwis OP.GG wyróżnia się kompleksowym podejściem do analizy statystyk indywidualnych graczy oraz zaawansowanymi narzędziami analitycznymi, co czyni go rozwiązaniem uniwersalnym dla szerokiego grona odbiorców.
+  \item Platforma Tracking the Pros specjalizuje się w gromadzeniu i aktualizacji bazy kont należących do profesjonalnych zawodników, oferując przy tym szczegółowe informacje o ich aktywności na różnych serwerach rankingowych.
+  \item Rozwiązanie ProBuilds.net koncentruje się na aspekcie edukacyjnym, prezentując szczegółowe informacje dotyczące konfiguracji przedmiotów, run oraz kolejności rozwijania umiejętności stosowanych przez zawodników profesjonalnych. Takie podejście jest szczególnie wartościowe dla graczy pragnących doskonalić swoją wiedzę o optymalnych strategiach rozgrywki dla poszczególnych bohaterów.
+  \item Aplikacja LeagueRats została zaprojektowana z myślą o wypełnieniu luki funkcjonalnej, jaką stanowi brak scentralizowanego narzędzia łączącego monitorowanie profesjonalnych graczy z możliwością bezpośredniego oglądania ich transmisji na żywo. Integracja z platformą Twitch stanowi kluczowy element wyróżniający to rozwiązanie, umożliwiając użytkownikom płynne przejście od analizy statystycznych danych do obserwacji rzeczywistej rozgrywki. Dodatkowo, responsywny interfejs oraz intuicyjna nawigacja sprawiają, że aplikacja jest dostępna zarówno na urządzeniach stacjonarnych, jak i mobilnych, co zwiększa jej praktyczną użyteczność.
+\end{itemize}
+
+Należy podkreślić, że przedstawione rozwiązania nie są ze sobą w bezpośredniej konkurencji, lecz raczej uzupełniają się nawzajem, oferując różne perspektywy analizy danych z gry League of Legends. Wybór odpowiedniego narzędzia zależy od indywidualnych potrzeb użytkownika oraz obszaru zainteresowań, czy będzie to pogłębiona analiza statystyczna, śledzenie profesjonalnej sceny e-sportowej, czy nauka optymalnych strategii rozgrywki.

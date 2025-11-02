@@ -1,0 +1,76 @@
+\section{Testowanie aplikacji}
+\label{chap:testowanie}
+\markboth{TESTOWANIE APLIKACJI}{TESTOWANIE APLIKACJI}
+
+Niniejszy rozdział przedstawia proces testowania aplikacji \textit{LeagueRats}, obejmujący zarówno testy funkcjonalne warstwy backendowej, jak i testy użyteczności interfejsu użytkownika. Zastosowane metody testowania miały na celu zapewnienie wysokiej jakości aplikacji oraz zidentyfikowanie potencjalnych problemów przed wdrożeniem do środowiska produkcyjnego.
+
+\subsection{Testowanie warstwy backendowej}
+
+Warstwa backendowa aplikacji została poddana testom jednostkowym oraz integracyjnym w celu weryfikacji poprawności działania poszczególnych endpointów API oraz logiki biznesowej. Do realizacji testów wykorzystano framework \textbf{pytest} \cite{pytest2024docs}, który stanowi standardowe narzędzie do testowania aplikacji napisanych w języku Python.
+
+\subsubsection{Testy jednostkowe w pytest}
+
+Framework pytest oferuje prosty i intuicyjny sposób definiowania przypadków testowych oraz automatyczne wykrywanie funkcji testowych w projekcie. Testy jednostkowe koncentrowały się na weryfikacji poprawności działania poszczególnych funkcji odpowiedzialnych za komunikację z Riot Games API, operacje na bazie danych Firebase Firestore oraz transformacje danych.
+
+Zastosowanie testów jednostkowych pozwoliło na:
+\begin{itemize}
+    \item Weryfikację poprawności mapowania danych z API do modeli Pydantic.
+    \item Testowanie logiki przetwarzania danych (np. obliczanie statystyk, agregacja wyników).
+    \item Wykrywanie regresji po wprowadzeniu zmian w kodzie.
+    \item Zapewnienie, że poszczególne funkcje działają niezależnie od siebie oraz zwracają oczekiwane wyniki dla różnych danych wejściowych.
+\end{itemize}
+
+Testy były uruchamiane automatycznie podczas procesu rozwoju aplikacji, co pozwalało na szybkie wykrywanie błędów oraz zapewnienie stabilności kodu przed wdrożeniem do produkcji.
+
+\subsubsection{Testowanie endpointów API w Postman}
+
+W celu weryfikacji poprawności działania endpointów REST API, wykorzystano narzędzie \textbf{Postman} \cite{postman2024docs}, które umożliwia wysyłanie zapytań HTTP do serwera oraz analizę zwracanych odpowiedzi. Postman oferuje graficzny interfejs użytkownika ułatwiający testowanie różnych scenariuszy oraz zapisywanie kolekcji zapytań do późniejszego wykorzystania.
+
+Testowanie w Postman obejmowało:
+\begin{itemize}
+    \item Weryfikację poprawności działania wszystkich endpointów API (GET, POST).
+    \item Testowanie obsługi błędów -- sprawdzenie, czy serwer zwraca odpowiednie kody statusu HTTP oraz komunikaty błędów w przypadku nieprawidłowych danych wejściowych.
+    \item Testowanie integracji z Riot Games API -- weryfikację, czy dane pobierane z zewnętrznego API są poprawnie przetwarzane oraz zwracane do klienta.
+    \item Testowanie operacji CRUD na bazie danych -- sprawdzenie, czy dane są poprawnie zapisywane, odczytywane oraz aktualizowane w Firebase Firestore.
+\end{itemize}
+
+Wykorzystanie Postman pozwoliło na szybkie prototypowanie zapytań oraz debugowanie problemów związanych z komunikacją pomiędzy klientem a serwerem. Dodatkowo, utworzone kolekcje zapytań mogły być udostępniane innym członkom zespołu, co ułatwiało współpracę oraz dokumentowanie API.
+
+\subsection{Testowanie warstwy frontendowej}
+
+W przeciwieństwie do testów automatycznych warstwy backendowej, testowanie interfejsu użytkownika aplikacji frontendowej zostało przeprowadzone z wykorzystaniem metody testów użyteczności z udziałem rzeczywistych użytkowników. Podejście to pozwoliło na zebranie wartościowego feedbacku dotyczącego doświadczenia użytkownika oraz identyfikację problemów, które mogłyby zostać pominięte podczas testów przeprowadzanych wyłącznie przez autora aplikacji.
+
+\subsubsection{Testy użyteczności z udziałem użytkowników}
+
+Proces testowania interfejsu użytkownika opierał się na zapraszaniu różnych osób do korzystania z aplikacji oraz zbieraniu ich opinii i obserwacji dotyczących funkcjonalności oraz ergonomii interfejsu. Testerami byli zarówno gracze aktywnie korzystający z \textit{League of Legends}, jak i osoby nieznające gry, co pozwoliło na uzyskanie różnorodnych perspektyw.
+
+\textbf{Metodologia testów użyteczności:}
+\begin{enumerate}
+    \item Zaproszenie użytkowników do testowania aplikacji w środowisku produkcyjnym.
+    \item Obserwacja sposobu, w jaki użytkownicy nawigują po aplikacji oraz wykonują podstawowe zadania (np. wyszukiwanie konta, przeglądanie historii meczów).
+    \item Zbieranie opinii dotyczących intuicyjności interfejsu, czytelności prezentowanych danych oraz ogólnego wrażenia z korzystania z aplikacji.
+    \item Notowanie problemów zgłaszanych przez użytkowników oraz propozycji usprawnień.
+    \item Implementacja zmian w oparciu o zebrany feedback oraz ponowne testowanie z kolejnymi użytkownikami.
+\end{enumerate}
+
+\textbf{Korzyści z testów z udziałem użytkowników:}
+
+Zastosowanie metody testów użyteczności z rzeczywistymi użytkownikami przyniosło szereg korzyści, które nie mogłyby zostać osiągnięte poprzez samodzielne testowanie aplikacji przez autora:
+
+\begin{itemize}
+    \item \textbf{Obiektywna ocena interfejsu} -- użytkownicy nie byli obeznani ze strukturą kodu ani założeniami projektowymi, co pozwoliło na zidentyfikowanie elementów interfejsu, które mogły być niejasne lub nielogiczne z perspektywy osoby korzystającej z aplikacji po raz pierwszy.
+    \item \textbf{Identyfikacja problemów użyteczności} -- testerzy wskazali na elementy interfejsu, które były trudne w obsłudze, źle widoczne lub wymagały dodatkowych wyjaśnień.
+    \item \textbf{Propozycje nowych funkcjonalności} -- użytkownicy zgłaszali propozycje dodatkowych funkcji, które mogłyby zwiększyć wartość aplikacji (np. dodatkowe filtry w historii meczów, możliwość porównywania graczy).
+    \item \textbf{Usuwanie niepotrzebnych elementów} -- feedback pozwolił na zidentyfikowanie funkcjonalności, które nie były wykorzystywane przez użytkowników oraz można było je usunąć w celu uproszczenia interfejsu.
+    \item \textbf{Iteracyjne ulepszanie aplikacji} -- zamiast zakładać, że aplikacja jest kompletna, proces ciągłego zbierania feedbacku oraz wprowadzania ulepszeń pozwolił na stopniowe doskonalenie interfejsu użytkownika.
+\end{itemize}
+
+Podejście oparte na feedbackie użytkowników jest zgodne z zasadami projektowania zorientowanego na użytkownika (ang. \textit{User-Centered Design}), które kładą nacisk na iteracyjne testowanie oraz dostosowywanie produktu do rzeczywistych potrzeb grupy docelowej.
+
+\subsection{Podsumowanie}
+
+W niniejszym rozdziale przedstawiono proces testowania aplikacji \textit{LeagueRats}, który obejmował zarówno testy jednostkowe oraz integracyjne warstwy backendowej, jak i testy użyteczności interfejsu użytkownika z udziałem rzeczywistych użytkowników. Wykorzystanie frameworka pytest oraz narzędzia Postman pozwoliło na weryfikację poprawności działania endpointów API oraz logiki biznesowej backendu.
+
+Kluczową decyzją projektową było zastosowanie testów użyteczności z udziałem różnorodnej grupy testerów zamiast polegania wyłącznie na samodzielnej ocenie interfejsu. Podejście to pozwoliło na zidentyfikowanie problemów, które mogłyby zostać pominięte podczas testów przeprowadzanych wyłącznie przez autora aplikacji, oraz umożliwiło iteracyjne ulepszanie interfejsu użytkownika w oparciu o rzeczywiste potrzeby i oczekiwania użytkowników końcowych.
+
+W kolejnym rozdziale przedstawiono podsumowanie pracy oraz wnioski płynące z realizacji projektu.
