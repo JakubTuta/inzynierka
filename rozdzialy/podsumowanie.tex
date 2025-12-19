@@ -2,48 +2,82 @@
 \label{chap:podsumowanie}
 \markboth{PODSUMOWANIE I WNIOSKI}{PODSUMOWANIE I WNIOSKI}
 
-Niniejsza praca inżynierska przedstawiła proces projektowania, implementacji oraz wdrożenia aplikacji internetowej \textit{LeagueRats}, która stanowi kompleksowe narzędzie do analizy statystyk graczy w grze \textit{League of Legends} z wykorzystaniem oficjalnego Riot Games API. Głównym celem projektu było stworzenie rozwiązania łączącego funkcje śledzenia profesjonalnych rozgrywek e-sportowych z analizą kont indywidualnych użytkowników oraz integracją z platformą Twitch.
+Niniejsza praca inżynierska przedstawiła proces projektowania, implementacji oraz wdrożenia aplikacji internetowej \textit{LeagueRats} -- narzędzia do analizy statystyk graczy w grze \textit{League of Legends} z wykorzystaniem Riot Games API. Projekt łączy funkcje śledzenia profesjonalnych rozgrywek e-sportowych z analizą kont indywidualnych użytkowników oraz integracją z platformą Twitch.
 
-\subsection{Osiągnięcie celów projektu}
+\subsection{Realizacja wymagań funkcjonalnych}
 
-W pełni zrealizowano wszystkie założone cele projektowe. Aplikacja umożliwia wyszukiwanie kont graczy, prezentację statystyk rankingowych, przeglądanie historii rozgrywek oraz monitorowanie aktywnych meczów profesjonalnych zawodników. Zaimplementowano przeglądanie struktury drużyn e-sportowych i analizę statystyk postaci. Interfejs charakteryzuje się pełną responsywnością, a system został wdrożony do środowiska produkcyjnego z wykorzystaniem infrastruktury Google Cloud Platform oraz Firebase.
+Wszystkie wymagania funkcjonalne zdefiniowane w rozdziale \ref{chap:analiza_wymagan} zostały w pełni zrealizowane:
 
-\subsection{Wyróżniki techniczne i funkcjonalne rozwiązania}
+\begin{itemize}
+    \item \textbf{WF-1: Wyszukiwanie kont} -- zaimplementowano wyszukiwarkę przyjmującą nazwę użytkownika, tag oraz region, z walidacją danych i komunikatami o błędach.
 
-Aplikacja \textit{LeagueRats} wyróżnia się na tle istniejących rozwiązań poprzez kilka kluczowych aspektów.
+    \item \textbf{WF-2: Struktura drużyn e-sportowych} -- aplikacja prezentuje hierarchię regionów ligowych (LEC, LCS, LCK, LPL), drużyn oraz zawodników z ich kontami rankingowymi.
 
-\textbf{Integracja z platformą Twitch} stanowi unikalne połączenie danych analitycznych z treściami rozrywkowymi, umożliwiając użytkownikom płynne przejście od analizy statystyk do oglądania transmisji na żywo profesjonalnych graczy.
+    \item \textbf{WF-3: Integracja z Twitch} -- system wykrywa aktywne transmisje profesjonalnych graczy i umożliwia oglądanie streamów bezpośrednio w aplikacji przez osadzony odtwarzacz.
 
-\textbf{Architektura techniczna} oparta na Nuxt.js oraz FastAPI z wykorzystaniem programowania asynchronicznego pozwala na wydajną obsługę wielu równoczesnych zapytań. Firebase Firestore jako baza danych NoSQL umożliwia elastyczne przechowywanie danych oraz szybkie operacje odczytu, a wielopoziomowy system cache'owania minimalizuje liczbę zapytań do zewnętrznych API.
+    \item \textbf{WF-4: Analiza statystyk postaci} -- sekcja Champions prezentuje statystyki bohaterów (winrate, pick rate, ban rate) oraz listę ostatnich rozgrywek z udziałem danej postaci.
 
-\textbf{Automatyzacja procesów} poprzez GitHub Actions oraz konteneryzację za pomocą Docker zapewnia ciągłą integrację oraz automatyczne skalowanie na platformie Cloud Run bez konieczności zarządzania infrastrukturą serwerową.
+    \item \textbf{WF-5: Ranking najlepszych graczy} -- zaimplementowano tabelę graczy ligi Challenger dla każdego regionu z oznaczeniem kont profesjonalnych zawodników.
 
-\textbf{Uniwersalność zastosowania} -- w przeciwieństwie do konkurencyjnych rozwiązań koncentrujących się wyłącznie na jednym aspekcie, aplikacja łączy śledzenie profesjonalnych graczy z analizą kont indywidualnych w spójnym interfejsie użytkownika.
+    \item \textbf{WF-6: Profil użytkownika} -- profil agreguje dane gracza, statystyki rankingowe, status aktywności oraz historię meczów z możliwością filtrowania według typu kolejki.
+\end{itemize}
 
-\subsection{Wyzwania w realizacji projektu}
+\subsection{Realizacja wymagań niefunkcjonalnych}
 
-Podczas realizacji projektu napotkano szereg wyzwań technicznych, z których najistotniejszym okazała się złożoność integracji z Riot Games API.
+Wymagania niefunkcjonalne również zostały spełnione:
 
-\textbf{Fragmentacja danych w API} -- zebranie kompletnych informacji o graczu wymaga wykonania zapytań do wielu niezależnych endpointów. Szczegóły poszczególnych meczów są dostępne wyłącznie poprzez osobne zapytania dla każdego identyfikatora. W celu rozwiązania tego problemu zastosowano mechanizmy programowania asynchronicznego pozwalające na równoczesne wykonywanie wielu zapytań.
+\begin{itemize}
+    \item \textbf{WNF-1: Responsywność} -- interfejs poprawnie wyświetla się na urządzeniach o różnych rozmiarach ekranu, co potwierdzono podczas testów użyteczności.
 
-\textbf{Limitowanie liczby zapytań} -- ścisłe limity rate limiting stanowią istotne ograniczenie dla aplikacji obsługującej wielu użytkowników. Zaimplementowano wielopoziomowy system cache'owania danych zarówno w bazie Firebase Firestore, jak i w pamięci klienta, co minimalizuje ryzyko przekroczenia limitów.
+    \item \textbf{WNF-2: Wydajność} -- wielopoziomowy cache (Firestore + pamięć klienta) zapewnia czas odpowiedzi poniżej 2 sekund dla większości zapytań.
 
-\textbf{Zmienność struktury danych} -- aktualizacje gry powodują ewolucję struktury danych zwracanych przez API. Wykorzystanie biblioteki Pydantic do definiowania modeli danych pozwoliło na automatyczne wykrywanie niezgodności oraz zapewnienie odporności aplikacji na zmiany.
+    \item \textbf{WNF-3: Skalowalność} -- architektura oparta na Cloud Run umożliwia automatyczne skalowanie liczby instancji w zależności od obciążenia.
+
+    \item \textbf{WNF-4: Bezpieczeństwo} -- klucz API Riot Games przechowywany jest jako zmienna środowiskowa, a komunikacja odbywa się wyłącznie przez HTTPS.
+
+    \item \textbf{WNF-5: Intuicyjność} -- testy z użytkownikami wykazały, że nawigacja jest intuicyjna nawet dla osób nieznających konkurencyjnych aplikacji.
+
+    \item \textbf{WNF-6: Dostępność} -- infrastruktura Firebase Hosting i Cloud Run zapewnia wysoką dostępność z automatycznym restartowaniem usług.
+\end{itemize}
+
+\subsection{Wyzwania napotkane podczas realizacji}
+
+Głównym wyzwaniem technicznym okazała się integracja z Riot Games API:
+
+\begin{itemize}
+    \item \textbf{Fragmentacja danych} -- zebranie kompletnych informacji o graczu wymaga zapytań do wielu endpointów. Rozwiązano to przez programowanie asynchroniczne (HTTPX) umożliwiające równoczesne wykonywanie zapytań.
+
+    \item \textbf{Rate limiting} -- ścisłe limity zapytań wymagały implementacji cache'owania na poziomie bazy danych i klienta, co minimalizuje ryzyko przekroczenia limitów.
+
+    \item \textbf{System routingu} -- konieczność kierowania zapytań do odpowiednich regionów routingowych (europe, americas, asia) zamiast bezpośrednio do serwerów regionalnych wymagała dodatkowej warstwy abstrakcji.
+\end{itemize}
 
 \subsection{Kierunki dalszego rozwoju}
 
-Aplikacja stanowi fundament, który może być rozwijany w kierunku bardziej zaawansowanych funkcjonalności.
+Aplikacja stanowi fundament, który może być rozwijany w następujących kierunkach:
 
-\textbf{Rozwój w kierunku portalu społecznościowego} -- dodanie systemu komentarzy, profili użytkowników, forów dyskusyjnych oraz mechanizmów interakcji społecznych mogłoby przekształcić aplikację w kompleksową platformę społeczności graczy. Zastosowana architektura jest wystarczająco elastyczna, aby umożliwić takie rozszerzenie.
+\begin{itemize}
+    \item \textbf{Zaawansowana analityka} -- wykresy trendów statystyk w czasie, porównywanie dwóch graczy, predykcje wyników meczów na podstawie danych historycznych.
 
-\textbf{Zaawansowana analityka} -- wzbogacenie o wykresy trendów statystyk, porównywanie graczy oraz predykcje wyników meczów w oparciu o dane historyczne zwiększyłoby wartość analityczną aplikacji.
+    \item \textbf{Funkcje społecznościowe} -- system komentarzy, profile użytkowników aplikacji, rankingi społecznościowe, fora dyskusyjne.
 
-\textbf{Rozszerzenie o inne gry} -- Riot Games udostępnia API również dla \textit{Teamfight Tactics}, \textit{Valorant} czy \textit{Legends of Runeterra}, co pozwoliłoby dotrzeć do szerszej grupy odbiorców.
+    \item \textbf{Powiadomienia} -- alerty o rozpoczęciu transmisji ulubionych graczy, powiadomienia o zakończeniu meczu przez śledzone konto.
 
-\textbf{Aplikacja mobilna} -- dedykowana aplikacja dla iOS oraz Android umożliwiłaby wykorzystanie funkcjonalności natywnych, takich jak powiadomienia push o rozpoczęciu transmisji.
+    \item \textbf{Rozszerzenie o inne gry Riot Games} -- API udostępnia dane również dla \textit{Teamfight Tactics}, \textit{Valorant} oraz \textit{Legends of Runeterra}.
+
+    \item \textbf{Aplikacja mobilna} -- dedykowana aplikacja dla iOS i Android
+\end{itemize}
 
 \subsection{Wnioski końcowe}
 
-Realizacja projektu \textit{LeagueRats} pozwoliła na pogłębienie wiedzy z zakresu projektowania aplikacji internetowych, integracji z zewnętrznymi API oraz wdrażania rozwiązań chmurowych. Proces iteracyjnego rozwoju z uwzględnieniem feedbacku użytkowników wykazał wartość projektowania zorientowanego na użytkownika.
+Realizacja projektu \textit{LeagueRats} pozwoliła na praktyczne zastosowanie wiedzy z zakresu:
+\begin{itemize}
+    \item projektowania architektury aplikacji webowych (frontend-backend-baza danych),
+    \item integracji z zewnętrznymi API i obsługi ich ograniczeń (rate limiting, fragmentacja danych),
+    \item wdrażania aplikacji w środowisku chmurowym (Google Cloud Platform, Firebase),
+    \item iteracyjnego rozwoju oprogramowania z uwzględnieniem feedbacku użytkowników.
+\end{itemize}
 
-Aplikacja spełnia wszystkie założone wymagania funkcjonalne oraz niefunkcjonalne, oferując narzędzie o wysokiej użyteczności oraz wydajności. Zastosowana architektura zapewnia możliwość dalszego rozwoju oraz skalowania systemu. Projekt wykazał, że pomimo złożoności integracji z Riot Games API możliwe jest stworzenie spójnego interfejsu użytkownika, który abstrahuje od technicznych szczegółów oraz prezentuje dane w przystępnej formie. Sukces przedsięwzięcia otwiera drogę do dalszego rozwoju oraz ewentualnej transformacji w kompleksową platformę społecznościową dla graczy \textit{League of Legends}.
+Testy użyteczności z udziałem graczy regularnie korzystających z konkurencyjnych aplikacji (\textit{OP.GG}, \textit{Tracking the Pros}) potwierdziły, że główne założenia projektowe -- integracja z Twitch, brak reklam, pełna responsywność -- są faktycznie doceniane przez użytkowników końcowych.
+
+Projekt wykazał, że pomimo złożoności Riot Games API możliwe jest stworzenie spójnej aplikacji, która abstrahuje od technicznych szczegółów i prezentuje dane w przystępnej formie. Zastosowana architektura oparta na Nuxt.js, FastAPI oraz Firebase zapewnia solidną podstawę do dalszego rozwoju i skalowania systemu.

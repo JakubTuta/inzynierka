@@ -2,157 +2,45 @@
 \label{chap:analiza_wymagan}
 \markboth{ANALIZA WYMAGAŃ}{ANALIZA WYMAGAŃ}
 
-Niniejszy rozdział przedstawia szczegółową analizę wymagań funkcjonalnych oraz niefunkcjonalnych, które zostały zdefiniowane na etapie projektowania aplikacji \textit{LeagueRats}. Wymagania te stanowią podstawę dla wszystkich późniejszych decyzji architektonicznych oraz implementacyjnych, zapewniając, że finalny produkt odpowiada na potrzeby grupy docelowej oraz spełnia założone cele projektowe.
+Rozdział przedstawia wymagania funkcjonalne oraz niefunkcjonalne zdefiniowane na etapie projektowania aplikacji \textit{LeagueRats}.
 
 \subsection{Wymagania funkcjonalne}
 
-Wymagania funkcjonalne określają konkretne zachowania oraz funkcjonalności, które system musi realizować, aby spełnić oczekiwania użytkowników końcowych. Poniżej przedstawiono kluczowe wymagania funkcjonalne zidentyfikowane w ramach projektu.
-
 \subsubsection{WF-1: Wyszukiwanie kont użytkowników}
 
-Aplikacja musi umożliwiać użytkownikom wyszukiwanie kont graczy w grze \textit{League of Legends} na podstawie trzech parametrów wejściowych: nazwy użytkownika, tagu oraz regionu serwera.
-
-\textbf{Szczegółowy opis:}
-\begin{itemize}
-    \item Użytkownik wprowadza nazwę użytkownika (\textit{Game Name}), tag (\textit{Tag Line}) oraz wybiera region serwera z listy dostępnych opcji (np. EUW, NA, KR).
-    \item System weryfikuje poprawność wprowadzonych danych oraz wykonuje zapytanie do Riot Games API w celu pozyskania identyfikatora PUUID.
-    \item W przypadku sukcesu, użytkownik jest przekierowywany do strony profilu znalezionego konta.
-    \item W przypadku braku wyników, system wyświetla komunikat informujący o nieznalezieniu konta oraz sugeruje sprawdzenie poprawności wpisanych danych.
-\end{itemize}
-
-\textbf{Uzasadnienie:} Funkcjonalność ta stanowi podstawowy punkt wejścia do aplikacji, umożliwiając użytkownikom szybkie odnalezienie interesujących ich profili graczy bez konieczności znajomości zaawansowanych identyfikatorów technicznych.
+Aplikacja umożliwia wyszukiwanie kont graczy na podstawie nazwy użytkownika (\textit{Game Name}), tagu (\textit{Tag Line}) oraz regionu serwera. System weryfikuje dane wejściowe i odpytuje Riot Games API, a następnie przekierowuje użytkownika do profilu lub wyświetla komunikat o braku wyników.
 
 \subsubsection{WF-2: Przeglądanie struktury profesjonalnych drużyn}
 
-System musi zapewnić przejrzystą strukturę hierarchiczną prezentującą profesjonalne drużyny e-sportowe, ich składy osobowe oraz konta graczy.
-
-\textbf{Szczegółowy opis:}
-\begin{itemize}
-    \item Prezentacja hierarchii: regiony e-sportowe → drużyny → zawodnicy → konta rankingowe.
-    \item Dla każdej drużyny: logo, nazwa, skład (pseudonim, pozycja, narodowość).
-    \item Dla każdego zawodnika: lista kont z regionami i rangami.
-    \item Każde konto prowadzi do pełnego profilu z historią rozgrywek.
-\end{itemize}
-
-\textbf{Uzasadnienie:} Funkcjonalność ta odpowiada na potrzeby społeczności e-sportowej, która pragnie śledzić poczynania swoich ulubionych zawodników oraz analizować ich rozgrywki na różnych serwerach rankingowych.
+System prezentuje hierarchiczną strukturę sceny e-sportowej: regiony → drużyny → zawodnicy → konta rankingowe. Każda drużyna zawiera informacje o logo, nazwie i składzie osobowym, natomiast każdy zawodnik posiada listę swoich kont prowadzących do pełnych profili.
 
 \subsubsection{WF-3: Integracja z platformą Twitch}
 
-Aplikacja musi umożliwiać bezpośredni dostęp do transmisji na żywo prowadzonych przez profesjonalnych graczy na platformie Twitch.
-
-\textbf{Szczegółowy opis:}
-\begin{itemize}
-    \item Dla każdego profesjonalnego zawodnika, system przechowuje informację o jego kanale Twitch (jeśli taki istnieje).
-    \item Użytkownik, przeglądając profil gracza lub jego aktywne konto, może zobaczyć informację o trwającej transmisji na żywo.
-    \item System wykrywa aktywność streamu poprzez integrację z Twitch API lub poprzez analizę statusu transmisji.
-    \item Użytkownik ma możliwość obejrzenia transmisji bezpośrednio w aplikacji za pomocą osadzonego odtwarzacza Twitch, bez konieczności przekierowania na zewnętrzną stronę.
-    \item Alternatywnie, użytkownik może skorzystać z bezpośredniego linku prowadzącego do kanału na platformie Twitch.
-\end{itemize}
-
-\textbf{Uzasadnienie:} Integracja z Twitch stanowi kluczowy element wyróżniający aplikację na tle konkurencji. Użytkownicy mogą płynnie przejść od analizy statystyk gracza do oglądania jego rozgrywki w czasie rzeczywistym, co zwiększa zaangażowanie oraz wartość edukacyjną narzędzia.
+System przechowuje informacje o kanałach Twitch profesjonalnych zawodników i wykrywa aktywne transmisje na żywo. Użytkownik może oglądać stream bezpośrednio w aplikacji przez osadzony odtwarzacz lub przejść do zewnętrznego serwisu.
 
 \subsubsection{WF-4: Analiza statystyk postaci}
 
-System musi umożliwiać przeglądanie szczegółowych statystyk dotyczących poszczególnych postaci w kontekście rozgrywek profesjonalnych.
-
-\textbf{Szczegółowy opis:}
-\begin{itemize}
-    \item Użytkownik wchodzi do sekcji dedykowanej analizie postaci (\textit{Champions}).
-    \item System prezentuje pełną listę dostępnych bohaterów wraz z wyszukiwarką umożliwiającą szybkie odnalezienie interesującej postaci.
-    \item Po wyborze konkretnego bohatera, użytkownik uzyskuje dostęp do:
-    \begin{itemize}
-        \item Zagregowanych statystyk postaci: średni wskaźnik zwycięstw (winrate), popularność (pick rate), częstotliwość banowania (ban rate).
-        \item Najczęściej wybieranych kombinacji przedmiotów (\textit{builds}) oraz run wykorzystywanych przez profesjonalnych graczy.
-        \item Pełnej listy ostatnich rozgrywek, w których postać została wybrana, wraz z informacjami o graczach, wynikach oraz szczegółowych statystykach meczu.
-    \end{itemize}
-\end{itemize}
-
-\textbf{Uzasadnienie:} Funkcjonalność ta wspiera użytkowników w doskonaleniu umiejętności poprzez analizę optymalnych strategii rozgrywki dla wybranych postaci, bazujących na danych z profesjonalnego poziomu rywalizacji.
+Sekcja \textit{Champions} prezentuje listę bohaterów z wyszukiwarką. Dla każdej postaci dostępne są zagregowane statystyki (winrate, pick rate, ban rate), najczęściej wybierane kombinacje przedmiotów i run oraz lista ostatnich rozgrywek z udziałem danego bohatera.
 
 \subsubsection{WF-5: Ranking najlepszych kont w regionie}
 
-Aplikacja musi prezentować tabelę rankingową najlepszych graczy w poszczególnych regionach, umożliwiając ich identyfikację oraz porównanie z profesjonalnymi zawodnikami.
-
-\textbf{Szczegółowy opis:}
-\begin{itemize}
-    \item Użytkownik wchodzi do sekcji rankingów i wybiera interesujący go region (np. EUW, NA, KR).
-    \item System pobiera dane z API dotyczące graczy znajdujących się w najwyższyższej lidze (Challenger).
-    \item Tabela prezentuje następujące informacje:
-    \begin{itemize}
-        \item Pozycja w rankingu.
-        \item Nazwa użytkownika oraz tag.
-        \item Liczba punktów ligowych (LP).
-        \item Bilans zwycięstw i porażek.
-        \item Informacja, czy dane konto należy do profesjonalnego zawodnika (wyróżnienie wizualne).
-    \end{itemize}
-    \item Użytkownik może kliknąć na dowolne konto, aby przejść do jego pełnego profilu.
-\end{itemize}
-
-\textbf{Uzasadnienie:} Ranking umożliwia użytkownikom poznanie najlepszych graczy w danym regionie oraz zidentyfikowanie kont należących do profesjonalnych zawodników, co ułatwia ich późniejsze śledzenie.
+Sekcja rankingów prezentuje tabelę graczy najwyższej ligi (Challenger) dla wybranego regionu. Tabela zawiera pozycję, nazwę użytkownika, liczbę punktów ligowych, bilans meczów oraz oznaczenie kont profesjonalnych zawodników. Każdy wpis prowadzi do pełnego profilu gracza.
 
 \subsubsection{WF-6: Profil konta użytkownika}
 
-System musi zapewniać szczegółowy widok profilu konta gracza, obejmujący informacje o pozycji rankingowej, historii rozgrywek oraz preferencjach dotyczących wybieranych postaci.
-
-\textbf{Szczegółowy opis:}
-\begin{itemize}
-    \item Po wyszukaniu lub wybraniu konta, użytkownik widzi stronę profilu zawierającą:
-    \begin{itemize}
-        \item \textbf{Podstawowe informacje:} nazwa użytkownika, tag, region, poziom konta.
-        \item \textbf{Statystyki rankingowe:} aktualna ranga w różnych kolejkach (Solo/Duo, Flex), liczba punktów ligowych, bilans zwycięstw i porażek, wskaźnik wygranych (winrate).
-        \item \textbf{Status aktywności:} informacja, czy użytkownik jest aktualnie w grze. Jeśli tak, prezentowane są podstawowe informacje o trwającym meczu (czas trwania, wybrana postać, tryb gry).
-        \item \textbf{Najczęściej grane postacie:} lista bohaterów z największą liczbą rozegranych meczów, wraz z poziomem maestrii oraz wskaźnikiem zwycięstw.
-    \end{itemize}
-    \item Poniżej podstawowych informacji prezentowana jest historia rozgrywek, która zawiera:
-    \begin{itemize}
-        \item Listę ostatnich meczów z możliwością filtrowania według typu kolejki (Solo/Duo, Flex, Normal, ARAM).
-        \item Dla każdego meczu: wynik (zwycięstwo/porażka), wybraną postać, statystyki KDA (zabójstwa, śmierci, asysty), czas trwania gry oraz datę rozegrania.
-        \item W każdej karcie meczu, użytkownik widzi pełnen widok szczegółów, obejmującegy informacje o wszystkich uczestnikach, wybranych przedmiotach, runach, statystykach obrażeń oraz celach drużynowych.
-    \end{itemize}
-\end{itemize}
-
-\textbf{Uzasadnienie:} Profil konta stanowi centralny punkt aplikacji, agregujący wszystkie najważniejsze informacje dotyczące gracza. Umożliwia zarówno samoanalizę własnych wyników, jak i śledzenie postępów innych użytkowników.
+Profil konta agreguje najważniejsze informacje o graczu: dane podstawowe (nazwa, tag, region, poziom), statystyki rankingowe dla różnych kolejek, status aktywności w grze oraz listę najczęściej granych postaci. Historia rozgrywek umożliwia filtrowanie meczów według typu kolejki i prezentuje szczegóły każdego meczu: wynik, statystyki KDA, wybrane przedmioty oraz informacje o pozostałych uczestnikach.
 
 \subsection{Wymagania niefunkcjonalne}
 
-Wymagania niefunkcjonalne określają cechy jakościowe systemu, które nie dotyczą bezpośrednio jego funkcjonalności, ale wpływają na doświadczenie użytkownika oraz utrzymanie aplikacji.
+\begin{itemize}
+    \item \textbf{WNF-1: Responsywność} -- interfejs dostosowuje się do różnych rozmiarów ekranów (komputery, tablety, smartfony).
+    \item \textbf{WNF-2: Wydajność} -- czas odpowiedzi na zapytania nie przekracza 2 sekund przy standardowym obciążeniu.
+    \item \textbf{WNF-3: Skalowalność} -- architektura umożliwia skalowanie wertykalne i horyzontalne wraz ze wzrostem liczby użytkowników.
+    \item \textbf{WNF-4: Bezpieczeństwo} -- klucze API są przechowywane w sposób uniemożliwiający nieautoryzowany dostęp.
+    \item \textbf{WNF-5: Intuicyjność} -- nawigacja nie wymaga zapoznania się z dokumentacją.
+    \item \textbf{WNF-6: Dostępność} -- system minimalizuje przestoje techniczne i informuje użytkowników o ewentualnych przerwach w działaniu.
+\end{itemize}
 
-\subsubsection{WNF-1: Responsywność interfejsu użytkownika}
+\subsection{Podsumowanie}
 
-Interfejs aplikacji musi być w pełni responsywny, co oznacza poprawne dostosowanie układu elementów oraz ich czytelność na urządzeniach o różnych rozmiarach ekranów, w tym komputerach stacjonarnych, tabletach oraz smartfonach.
-
-\textbf{Uzasadnienie:} Współczesne aplikacje internetowe muszą zapewniać spójne doświadczenie użytkownika niezależnie od używanego urządzenia. Responsywność zwiększa dostępność aplikacji oraz jej użyteczność.
-
-\subsubsection{WNF-2: Wydajność i czas odpowiedzi}
-
-System musi zapewniać krótki czas ładowania danych oraz płynne działanie interfejsu użytkownika. Czas odpowiedzi na zapytania użytkownika nie powinien przekraczać 2 sekund w warunkach standardowego obciążenia sieci.
-
-\textbf{Uzasadnienie:} Użytkownicy oczekują szybkiego dostępu do informacji. Długi czas ładowania danych może prowadzić do frustracji oraz rezygnacji z korzystania z aplikacji.
-
-\subsubsection{WNF-3: Skalowalność}
-
-Architektura aplikacji musi umożliwiać obsługę rosnącej liczby użytkowników bez degradacji wydajności. System powinien być zaprojektowany w taki sposób, aby możliwe było łatwe skalowanie zarówno w pionie (zwiększenie zasobów pojedynczej instancji), jak i w poziomie (dodanie kolejnych instancji).
-
-\textbf{Uzasadnienie:} W miarę wzrostu popularności aplikacji, konieczne może być zwiększenie jej pojemności obliczeniowej. Brak skalowalności uniemożliwiłby rozwój projektu.
-
-\subsubsection{WNF-4: Bezpieczeństwo danych}
-
-Aplikacja musi zapewniać odpowiedni poziom zabezpieczeń chroniących dane użytkowników oraz klucze API. Klucz produkcyjny Riot Games API musi być przechowywany w sposób uniemożliwiający jego nieautoryzowany dostęp.
-
-\textbf{Uzasadnienie:} Utrata klucza API skutkowałaby zablokowaniem dostępu do danych oraz potencjalnym naruszeniem zasad Riot Games. Bezpieczeństwo jest zatem kluczowym aspektem utrzymania aplikacji.
-
-\subsubsection{WNF-5: Intuicyjność interfejsu użytkownika}
-
-Interfejs aplikacji musi być zaprojektowany w sposób intuicyjny, minimalizujący krzywą uczenia się oraz ułatwiający nawigację. Użytkownik powinien być w stanie odnaleźć pożądane informacje bez konieczności zapoznawania się z dokumentacją.
-
-\textbf{Uzasadnienie:} Prostota obsługi zwiększa satysfakcję użytkowników oraz zmniejsza ryzyko ich rezygnacji z aplikacji na rzecz konkurencyjnych rozwiązań.
-
-\subsubsection{WNF-6: Dostępność i ciągłość działania}
-
-System powinien charakteryzować się wysoką dostępnością, minimalizując czas przestojów technicznych. W przypadku awarii lub aktualizacji, użytkownicy powinni być informowani o przyczynie niedostępności oraz przewidywanym czasie przywrócenia usług.
-
-\textbf{Uzasadnienie:} Wysoka dostępność buduje zaufanie użytkowników oraz zwiększa postrzeganą jakość aplikacji. Częste przestoje mogłyby skutkować utratą użytkowników.
-
-\subsection{Podsumowanie analizy wymagań}
-
-Przedstawione wymagania funkcjonalne oraz niefunkcjonalne stanowią kompletny zbiór oczekiwań wobec systemu \textit{LeagueRats}. Ich realizacja wymaga przemyślanej architektury aplikacji, odpowiedniego doboru technologii oraz starannej implementacji poszczególnych modułów. W kolejnych rozdziałach omówiono sposób, w jaki te wymagania zostały przełożone na konkretne rozwiązania projektowe oraz implementacyjne.
+Zdefiniowane wymagania stanowią podstawę dla decyzji architektonicznych i implementacyjnych opisanych w kolejnych rozdziałach.

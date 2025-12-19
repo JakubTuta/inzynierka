@@ -2,264 +2,136 @@
 \label{chap:riot_api}
 \markboth{RIOT GAMES API -- WPROWADZENIE I MOŻLIWOŚCI}{RIOT GAMES API -- WPROWADZENIE I MOŻLIWOŚCI}
 
-Niniejszy rozdział przedstawia szczegółową charakterystykę interfejsu programistycznego udostępnianego przez firmę Riot Games, który stanowi fundament technologiczny opracowywanej aplikacji. Omówiono zarówno ogólną strukturę API, jak i procedury związane z uzyskaniem dostępu do zasobów w kontekście aplikacji produkcyjnych.
+Rozdział przedstawia interfejs programistyczny Riot Games, który stanowi fundament technologiczny aplikacji \textit{LeagueRats}. Omówiono proces uzyskiwania dostępu, system identyfikacji graczy, mechanizmy limitowania zapytań oraz charakterystykę wykorzystanych endpointów.
 
 \subsection{Charakterystyka Riot Games API}
 
-Riot Games API stanowi publiczny interfejs programistyczny oferowany przez firmę Riot Games, umożliwiający programistom oraz twórcom aplikacji zewnętrznych dostęp do szerokiego spektrum danych związanych z grami produkowanymi przez to studio. Interfejs został zaprojektowany zgodnie z architekturą REST (ang. \textit{Representational State Transfer}), co zapewnia standaryzację komunikacji oraz łatwość integracji z różnorodnymi systemami informatycznymi.
+Riot Games API to publiczny interfejs REST umożliwiający dostęp do danych związanych z grami studia, w tym \textit{League of Legends}, \textit{Teamfight Tactics}, \textit{Legends of Runeterra} oraz \textit{Valorant}. Dane zwracane są w formacie JSON, a dokumentacja dostępna jest na portalu \texttt{developer.riotgames.com} \cite{riotapi2024docs}.
 
-Platforma API obejmuje zasoby dotyczące wielu tytułów z portfolio firmy Riot Games, w tym między innymi \textit{League of Legends}, \textit{Teamfight Tactics}, \textit{Legends of Runeterra} oraz \textit{Valorant}. Każda z gier posiada dedykowany zestaw endpointów, które umożliwiają pozyskiwanie specyficznych dla danego tytułu informacji, takich jak statystyki graczy, historia rozgrywek, dane o postaciach czy aktualne rankingi.
-
-W kontekście realizowanego projektu, skupiono się wyłącznie na zasobach związanych z grą \textit{League of Legends}. API udostępnia w tym zakresie szereg funkcjonalności, które można podzielić na kilka głównych kategorii:
+W projekcie wykorzystano zasoby związane z \textit{League of Legends}:
 
 \begin{itemize}
-    \item \textbf{Dane o graczach} -- informacje dotyczące profili użytkowników, ich poziomów doświadczenia, aktualnych rang oraz historii rozgrywek.
-    \item \textbf{Statystyki meczów} -- szczegółowe dane dotyczące poszczególnych rozgrywek, w tym informacje o uczestnikach, wynikach, zestawieniach przedmiotów oraz konfiguracji postaci.
-    \item \textbf{Rankingi i drabinki} -- dostęp do oficjalnych rankingów w trybie konkurencyjnym, z podziałem na regiony oraz poziomy zaawansowania.
-    \item \textbf{Dane o postaciach} -- informacje o dostępnych bohaterach w grze, ich rotacjach oraz statystykach popularności.
-    \item \textbf{Aktywne rozgrywki} -- możliwość monitorowania meczów rozgrywanych w czasie rzeczywistym, co umożliwia tworzenie narzędzi do analizy na żywo.
+    \item \textbf{Dane o graczach} -- profile użytkowników, rangi, historia rozgrywek
+    \item \textbf{Statystyki meczów} -- szczegółowe dane o uczestnikach, wynikach i przedmiotach
+    \item \textbf{Rankingi} -- oficjalne drabinki rankingowe z podziałem na regiony
+    \item \textbf{Aktywne rozgrywki} -- monitorowanie meczów w czasie rzeczywistym
 \end{itemize}
-
-Wszystkie dane udostępniane przez API są formatowane w strukturze JSON (ang. \textit{JavaScript Object Notation}), co ułatwia ich parsowanie oraz przetwarzanie w nowoczesnych aplikacjach internetowych. Dodatkowo, Riot Games zapewnia szczegółową dokumentację techniczną, zawierającą opisy poszczególnych endpointów, parametrów zapytań oraz przykładowych odpowiedzi, co znacząco przyspiesza proces integracji.
-
-Istotnym aspektem jest również to, że API zostało zaprojektowane z myślą o skalowalności oraz wydajności. Firma Riot Games stosuje mechanizmy limitowania liczby zapytań (ang. \textit{rate limiting}), które mają na celu zapewnienie stabilności usług oraz sprawiedliwego dostępu do zasobów dla wszystkich użytkowników interfejsu. Limity te różnią się w zależności od typu klucza API oraz poziomu autoryzacji aplikacji, co zostanie omówione w kolejnym podrozdziale.
 
 \subsection{Procedura uzyskiwania dostępu do API}
 
-Dostęp do Riot Games API wymaga przeprowadzenia procesu rejestracji oraz autoryzacji, który różni się w zależności od przeznaczenia aplikacji. Firma Riot Games udostępnia dwa podstawowe poziomy dostępu: klucz deweloperski oraz klucz produkcyjny, z których każdy charakteryzuje się odmiennymi parametrami użytkowania.
+Riot Games udostępnia dwa poziomy dostępu: klucz deweloperski oraz klucz produkcyjny.
 
-\subsubsection{Klucz deweloperski}
+\textbf{Klucz deweloperski} można wygenerować przez portal \texttt{developer.riotgames.com} po zalogowaniu na konto Riot Games. Jest przeznaczony do celów testowych -- wygasa po 24 godzinach i posiada niskie limity zapytań (20/s, 100/2min). Wymaga ręcznego odnowienia, co czyni go nieodpowiednim do zastosowań produkcyjnych.
 
-Każdy użytkownik posiadający aktywne konto Riot Games ma możliwość wygenerowania klucza deweloperskiego poprzez oficjalny portal dla programistów dostępny pod adresem \newline \texttt{developer.riotgames.com}. Proces ten nie wymaga dodatkowej weryfikacji ani składania wniosków -- wystarczy zalogować się na swoje konto oraz przejść do sekcji zarządzania kluczami API.
+\textbf{Klucz produkcyjny} wymaga złożenia wniosku zawierającego opis aplikacji, jej funkcjonalności oraz przewidywane obciążenie. Po weryfikacji przez zespół Riot Games, deweloper otrzymuje klucz bez ograniczenia czasowego z wyższymi limitami. Proces weryfikacji obejmuje analizę działającej aplikacji pod kątem zgodności z regulaminem oraz jakości implementacji.
 
-Klucz deweloperski charakteryzuje się jednak istotnymi ograniczeniami, które czynią go nieodpowiednim do zastosowań w aplikacjach produkcyjnych:
+Aplikacja \textit{LeagueRats} pomyślnie przeszła proces weryfikacji i uzyskała klucz produkcyjny, co umożliwiło wdrożenie w środowisku produkcyjnym.
 
+\subsection{System routingu -- regiony i platformy}
+
+API wykorzystuje dwa typy routingu, co jest kluczowe dla poprawnego konstruowania zapytań \cite{riotrouting2024}:
+
+\textbf{Routing platformowy} -- większość endpointów wymaga określenia platformy (serwera gry) w domenie zapytania. Przykładowe platformy to EUW1 (Europa Zachodnia), NA1 (Ameryka Północna), KR (Korea). Zapytanie kierowane jest do:
+\begin{center}
+\texttt{https://\{platform\}.api.riotgames.com/...}
+\end{center}
+
+\textbf{Routing regionalny} -- niektóre endpointy (Match-V5, Account-V1) wykorzystują routing regionalny zamiast platformowego. Regiony grupują wiele platform:
 \begin{itemize}
-    \item \textbf{Ograniczony czas ważności} -- klucz deweloperski jest aktywny jedynie przez 24 godziny od momentu wygenerowania. Po upływie tego okresu traci ważność i konieczne jest wygenerowanie nowego klucza, co wymaga ponownego logowania się do portalu deweloperskiego.
-    \item \textbf{Niższe limity zapytań} -- klucze deweloperskie podlegają znacznie bardziej restrykcyjnym limitom liczby zapytań w jednostce czasu. Typowe ograniczenie wynosi 20 zapytań na sekundę oraz 100 zapytań na dwie minuty, co może być niewystarczające w przypadku aplikacji obsługującej większą liczbę użytkowników.
-    \item \textbf{Brak gwarancji dostępności} -- klucze tego typu nie są objęte umową o gwarantowanym poziomie usług (ang. \textit{Service Level Agreement, SLA}), co oznacza, że w przypadku problemów technicznych po stronie Riot Games, deweloperzy korzystający z kluczy tymczasowych nie mają priorytetu w przywracaniu dostępu.
+    \item EUROPE -- EUW1, EUN1, TR1, RU
+    \item AMERICAS -- NA1, BR1, LA1, LA2
+    \item ASIA -- KR, JP1
+    \item SEA -- PH2, SG2, TH2, TW2, VN2
 \end{itemize}
 
-Ze względu na powyższe ograniczenia, klucz deweloperski jest przeznaczony wyłącznie do celów testowych, prototypowania oraz nauki obsługi interfejsu API. Nie nadaje się natomiast do zastosowań w środowisku produkcyjnym, gdzie wymagana jest ciągłość działania oraz stabilność dostępu do danych.
-
-\subsubsection{Klucz produkcyjny -- procedura aplikacyjna}
-
-Klucz produkcyjny wymaga złożenia wniosku o akredytację aplikacji zawierającego opis projektu, cel, funkcjonalności oraz przewidywaną liczbę użytkowników.
-
-Procedura aplikacyjna obejmuje następujące etapy:
-
-\begin{enumerate}
-    \item \textbf{Przygotowanie dokumentacji projektowej} -- wnioskodawca musi przedstawić opis aplikacji, jej funkcjonalności oraz sposobu wykorzystania danych z API. Wymagane jest również podanie informacji o przewidywanym obciążeniu systemu oraz liczbie zapytań, które aplikacja będzie generować.
-    \item \textbf{Złożenie wniosku przez portal deweloperski} -- wniosek jest składany za pośrednictwem dedykowanego formularza dostępnego na stronie \texttt{developer.riotgames.com}. W formularzu należy wskazać nazwę aplikacji, jej adres URL, opis funkcjonalności oraz sposób prezentacji danych użytkownikom.
-    \item \textbf{Akceptacja regulaminu i zasad użytkowania} -- wnioskodawca zobowiązuje się do przestrzegania zasad określonych w polityce Riot Games, w tym zakazu komercjalizacji danych oraz obowiązku zabezpieczenia klucza API przed nieautoryzowanym dostępem.
-    \item \textbf{Proces weryfikacji} -- zespół Riot Games przeprowadza weryfikację wniosku, która może obejmować analizę działającej wersji aplikacji, ocenę sposobu wykorzystania API oraz sprawdzenie zgodności z regulaminem. Proces ten może trwać od kilku dni do kilku tygodni, w zależności od złożoności projektu.
-    \item \textbf{Wydanie klucza produkcyjnego} -- po pozytywnym rozpatrzeniu wniosku, deweloper otrzymuje klucz produkcyjny, który nie posiada ograniczenia czasowego oraz charakteryzuje się wyższymi limitami zapytań. Typowe limity dla kluczy produkcyjnych wynoszą 100 zapytań na sekundę oraz 60\,000 zapytań na 10 minut, co jest wystarczające dla większości aplikacji o średniej skali.
-\end{enumerate}
-
-\subsubsection{Akceptacja aplikacji LeagueRats}
-
-W ramach realizacji niniejszego projektu, aplikacja \textit{LeagueRats} została oficjalnie zgłoszona do programu deweloperskiego Riot Games. Wniosek zawierał szczegółowy opis funkcjonalności systemu, w tym możliwość śledzenia profesjonalnych graczy, analizy statystyk indywidualnych użytkowników oraz integracji z platformą Twitch. Podkreślono również edukacyjny charakter projektu oraz jego przeznaczenie jako narzędzia wspierającego rozwój umiejętności graczy.
-
-Po przeprowadzeniu procesu weryfikacji, aplikacja \textit{LeagueRats} została zaakceptowana przez Riot Games, co umożliwiło uzyskanie unikalnego, stałego klucza produkcyjnego. Dzięki temu rozwiązanie mogło zostać wdrożone w środowisku produkcyjnym z gwarancją ciągłości dostępu do danych oraz zwiększonymi limitami zapytań, co było kluczowe dla zapewnienia płynnego działania systemu.
-
-Otrzymanie oficjalnej akceptacji stanowi potwierdzenie, że aplikacja spełnia standardy jakościowe oraz etyczne określone przez Riot Games, a także że została zweryfikowana pod kątem zgodności z polityką wykorzystania danych. Klucz produkcyjny jest integralną częścią infrastruktury backendowej aplikacji i jest przechowywany w sposób bezpieczny, zgodnie z najlepszymi praktykami ochrony danych uwierzytelniających.
+W aplikacji zaimplementowano automatyczne mapowanie platform na regiony dla endpointów wymagających routingu regionalnego.
 
 \subsection{System identyfikacji użytkowników -- PUUID}
 
-Przed przystąpieniem do omówienia konkretnych endpointów wykorzystywanych w aplikacji \textit{LeagueRats}, istotne jest wyjaśnienie systemu identyfikacji użytkowników stosowanego przez Riot Games API. Kluczowym elementem tego systemu jest identyfikator \textbf{PUUID} (ang. \textit{Player Universal Unique Identifier}), który stanowi podstawę większości operacji związanych z pobieraniem danych o graczach.
+\textbf{PUUID} (\textit{Player Universal Unique Identifier}) to unikalny identyfikator przypisany do każdego konta gracza. W przeciwieństwie do nazwy użytkownika i tagu, które gracz może zmieniać, PUUID pozostaje stałe przez cały okres istnienia konta.
 
-PUUID jest unikalnym identyfikatorem przypisywanym do każdego konta gracza w ekosystemie Riot Games. W przeciwieństwie do nazwy użytkownika oraz tagu, które mogą ulegać zmianom w trakcie użytkowania konta, PUUID pozostaje niezmienne przez cały okres istnienia profilu. Dzięki temu stanowi on niezawodny punkt odniesienia dla aplikacji zewnętrznych, które muszą śledzić te same konta w czasie, niezależnie od ewentualnych zmian identyfikatorów wizualnych.
+Kluczowa cecha PUUID to \textbf{izolacja między aplikacjami} -- ten sam gracz posiada różne wartości PUUID dla różnych kluczy API. Mechanizm ten chroni prywatność użytkowników, uniemożliwiając korelowanie ich aktywności między niepowiązanymi aplikacjami.
 
-Istotną cechą architektury PUUID jest jego \textbf{izolacja w kontekście aplikacji}. Oznacza to, że ten sam użytkownik będzie posiadał różne wartości PUUID w zależności od klucza API oraz projektu, z którego następuje zapytanie. Mechanizm ten został wprowadzony ze względów bezpieczeństwa oraz prywatności danych graczy -- uniemożliwia on korelowanie aktywności użytkownika pomiędzy różnymi, niepowiązanymi ze sobą aplikacjami zewnętrznymi.
+Typowy przepływ identyfikacji w \textit{LeagueRats}:
+\begin{enumerate}
+    \item Użytkownik wprowadza nazwę i tag (np. \texttt{Player\#EUW})
+    \item Aplikacja odpytuje endpoint Account-V1 i otrzymuje PUUID
+    \item PUUID jest wykorzystywane we wszystkich kolejnych zapytaniach
+    \item System przechowuje PUUID w bazie, umożliwiając śledzenie konta nawet po zmianie nazwy
+\end{enumerate}
 
-W praktyce oznacza to, że PUUID wygenerowane dla użytkownika w aplikacji \textit{LeagueRats} będzie odmienne od PUUID tego samego gracza w innej aplikacji korzystającej z Riot Games API. Dzięki temu żadna aplikacja zewnętrzna nie ma możliwości śledzenia pełnej aktywności użytkownika w różnych serwisach, co stanowi istotny element ochrony prywatności. Riot Games jest jedyną stroną posiadającą możliwość powiązania różnych wartości PUUID z tym samym kontem użytkownika.
+\subsection{Mechanizm limitowania zapytań}
 
-Z perspektywy implementacji aplikacji, PUUID jest najczęściej wykorzystywanym parametrem w zapytaniach do API. Większość endpointów wymaga podania tego identyfikatora w celu pobrania danych dotyczących konkretnego gracza. Proces uzyskiwania PUUID zazwyczaj rozpoczyna się od zapytania, w którym przekazywana jest nazwa użytkownika oraz tag -- API zwraca wówczas odpowiadający im identyfikator PUUID, który następnie może być wykorzystywany w kolejnych operacjach.
-
-\subsection{Wykorzystane endpointy API w projekcie LeagueRats}
-
-W ramach realizacji projektu \textit{LeagueRats}, zaimplementowano integrację z dziewięcioma wybranymi endpointami Riot Games API, które zapewniają dostęp do wszystkich niezbędnych danych wymaganych przez funkcjonalności aplikacji. Wybór poszczególnych endpointów został podyktowany założeniami projektowymi oraz zakresem informacji, które miały być prezentowane użytkownikom końcowym.
-
-Poniżej przedstawiono szczegółowe zestawienie wykorzystywanych endpointów, ich parametrów oraz zastosowania w kontekście aplikacji. Dla przejrzystości, endpointy zostały pogrupowane tematycznie według kategorii funkcjonalnych.
-
-\subsubsection{Endpointy związane z identyfikacją kont}
-
-Pierwszą grupę stanowią endpointy odpowiedzialne za podstawową identyfikację użytkowników oraz mapowanie pomiędzy różnymi formatami identyfikatorów.
-
-\begin{table}[H]
-\centering
-\caption{Endpointy identyfikacji kont użytkowników}
-\label{tab:endpoints_account}
-\begin{tabularx}{\textwidth}{|l|X|}
-\hline
-\textbf{Endpoint} & \texttt{/riot/account/v1/accounts/by-riot-id/\{username\}/\{tag\}} \\
-\hline
-\textbf{Opis} & Zwraca podstawowe informacje o koncie gracza na podstawie nazwy użytkownika oraz tagu. \\
-\hline
-\textbf{Parametry wejściowe} & \texttt{username} (string) -- nazwa użytkownika \newline \texttt{tag} (string) -- tag użytkownika \\
-\hline
-\textbf{Zwracane dane} & \texttt{puuid} (string) -- unikalny identyfikator gracza \newline \texttt{gameName} (string) -- nazwa użytkownika \newline \texttt{tagLine} (string) -- tag użytkownika \\
-\hline
-\textbf{Zastosowanie} & Podstawowe wyszukiwanie kont użytkowników w systemie. Pozyskanie PUUID, który jest kluczowym identyfikatorem wykorzystywanym w kolejnych zapytaniach do API. \\
-\hline
-\end{tabularx}
-\end{table}
-
-\begin{table}[H]
-\centering
-\caption{Endpoint weryfikacji zmian identyfikatorów}
-\label{tab:endpoints_puuid}
-\begin{tabularx}{\textwidth}{|l|X|}
-\hline
-\textbf{Endpoint} & \texttt{/riot/account/v1/accounts/by-puuid/\{puuid\}} \\
-\hline
-\textbf{Opis} & Zwraca aktualne informacje o koncie gracza na podstawie identyfikatora PUUID. \\
-\hline
-\textbf{Parametry wejściowe} & \texttt{puuid} (string) -- unikalny identyfikator gracza \\
-\hline
-\textbf{Zwracane dane} & \texttt{puuid} (string) -- unikalny identyfikator gracza \newline \texttt{gameName} (string) -- aktualna nazwa użytkownika \newline \texttt{tagLine} (string) -- aktualny tag użytkownika \\
-\hline
-\textbf{Zastosowanie} & Weryfikacja, czy gracz zmienił swoją nazwę użytkownika lub tag. Ponieważ PUUID pozostaje niezmienne, endpoint ten pozwala na aktualizację danych wyświetlanych w aplikacji nawet po zmianie identyfikatorów wizualnych. \\
-\hline
-\end{tabularx}
-\end{table}
-
-\subsubsection{Endpointy statystyk i rankingów graczy}
-
-Druga grupa endpointów obejmuje zasoby związane z danymi o pozycji rankingowej gracza, statystykach ligowych oraz informacjach o opanowaniu poszczególnych postaci.
-
-\begin{table}[H]
-\centering
-\caption{Endpoint informacji o pozycji rankingowej}
-\label{tab:endpoints_league}
-\begin{tabularx}{\textwidth}{|l|X|}
-\hline
-\textbf{Endpoint} & \texttt{/lol/league/v4/entries/by-puuid/\{puuid\}} \\
-\hline
-\textbf{Opis} & Zwraca informacje o lidze, dywizji oraz pozycji gracza w systemie rankingowym. \\
-\hline
-\textbf{Parametry wejściowe} & \texttt{puuid} (string) -- unikalny identyfikator gracza \\
-\hline
-\textbf{Zwracane dane} & \texttt{puuid} (string) -- identyfikator gracza \newline \texttt{leagueId} (string) -- identyfikator ligi \newline \texttt{queueType} (string) -- typ kolejki rankingowej \newline \texttt{tier} (string) -- poziom ligi (np. Gold, Platinum) \newline \texttt{rank} (string) -- dywizja w ramach poziomu (I--IV) \newline \texttt{leaguePoints} (int) -- liczba punktów ligowych \newline \texttt{wins} (int) -- liczba zwycięstw \newline \texttt{losses} (int) -- liczba porażek \\
-\hline
-\textbf{Zastosowanie} & Wyświetlanie podstawowych informacji o pozycji gracza w drabince rankingowej. Dane te są fundamentalne dla oceny poziomu umiejętności użytkownika oraz jego miejsca w hierarchii graczy. \\
-\hline
-\end{tabularx}
-\end{table}
-
-\begin{table}[H]
-\centering
-\caption{Endpoint najwyższych rang w regionie}
-\label{tab:endpoints_challenger}
-\begin{tabularx}{\textwidth}{|l|X|}
-\hline
-\textbf{Endpoint} & \texttt{/lol/league/v4/challengerleagues/by-queue/\{queue\_id\}} \\
-\hline
-\textbf{Opis} & Zwraca listę wszystkich graczy znajdujących się w najwyższej możliwej lidze -- Challenger. \\
-\hline
-\textbf{Parametry wejściowe} & \texttt{queue\_id} (string) -- identyfikator typu kolejki rankingowej \\
-\hline
-\textbf{Zwracane dane} & Lista graczy zawierająca dla każdego z nich: \newline \texttt{gameName} (string) -- nazwa użytkownika \newline \texttt{tagLine} (string) -- tag użytkownika \newline \texttt{puuid} (string) -- identyfikator gracza \newline \texttt{rank} (int) -- pozycja w rankingu \newline \texttt{leaguePoints} (int) -- liczba punktów ligowych \newline \texttt{wins} (int) -- liczba zwycięstw \newline \texttt{losses} (int) -- liczba porażek \\
-\hline
-\textbf{Zastosowanie} & Prezentacja tabeli z najlepszymi graczami w danym regionie. Funkcjonalność ta jest szczególnie istotna w kontekście śledzenia profesjonalnych zawodników, którzy zazwyczaj znajdują się w tej kategorii. \\
-\hline
-\end{tabularx}
-\end{table}
-
-\begin{table}[H]
-\centering
-\caption{Endpoint poziomu opanowania postaci}
-\label{tab:endpoints_mastery}
-\begin{tabularx}{\textwidth}{|l|X|}
-\hline
-\textbf{Endpoint} & \texttt{/lol/champion-mastery/v4/champion-masteries/by-puuid/\{puuid\}} \\
-\hline
-\textbf{Opis} & Zwraca pełną listę postaci zagranych przez użytkownika wraz z poziomem maestrii oraz liczbą zdobytych punktów doświadczenia dla każdej z nich. \\
-\hline
-\textbf{Parametry wejściowe} & \texttt{puuid} (string) -- unikalny identyfikator gracza \\
-\hline
-\textbf{Zwracane dane} & Lista postaci zawierająca dla każdej z nich: \newline \texttt{championId} (int) -- identyfikator postaci \newline \texttt{championLevel} (int) -- poziom maestrii (1--7) \newline \texttt{championPoints} (int) -- liczba punktów maestrii \\
-\hline
-\textbf{Zastosowanie} & Prezentacja dodatkowych informacji o koncie gracza, ilustrująca jego preferencje oraz poziom doświadczenia z poszczególnymi postaciami. \\
-\hline
-\end{tabularx}
-\end{table}
-
-\subsubsection{Endpointy historii rozgrywek}
-
-Trzecia kategoria obejmuje endpointy związane z pobieraniem danych dotyczących historii meczów oraz szczegółowych statystyk poszczególnych rozgrywek.
-
-\begin{table}[H]
-\centering
-\caption{Endpoint listy identyfikatorów meczów}
-\label{tab:endpoints_match_ids}
-\begin{tabularx}{\textwidth}{|l|X|}
-\hline
-\textbf{Endpoint} & \texttt{/lol/match/v5/matches/by-puuid/\{puuid\}/ids} \\
-\hline
-\textbf{Opis} & Zwraca listę identyfikatorów meczów rozegranych przez danego gracza. \\
-\hline
-\textbf{Parametry wejściowe} & \texttt{puuid} (string) -- identyfikator gracza \newline Parametry opcjonalne: \newline \texttt{startTime} (int) -- timestamp początku zakresu czasowego \newline \texttt{endTime} (int) -- timestamp końca zakresu czasowego \newline \texttt{queue} (int) -- typ kolejki (rankingowa, normalna) \newline \texttt{type} (string) -- typ rozgrywki \newline \texttt{start} (int) -- indeks początkowy dla paginacji \newline \texttt{count} (int) -- liczba zwracanych wyników \\
-\hline
-\textbf{Zwracane dane} & Lista identyfikatorów meczów (string) \\
-\hline
-\textbf{Zastosowanie} & Podstawowa funkcjonalność umożliwiająca wyświetlenie historii rozgrywek gracza. Identyfikatory te są następnie wykorzystywane do pobrania szczegółowych informacji o poszczególnych meczach. \\
-\hline
-\end{tabularx}
-\end{table}
-
-\begin{table}[H]
-\centering
-\caption{Endpoint szczegółowych danych meczu}
-\label{tab:endpoints_match_details}
-\begin{tabularx}{\textwidth}{|l|X|}
-\hline
-\textbf{Endpoint} & \texttt{/lol/match/v5/matches/\{match\_id\}} \\
-\hline
-\textbf{Opis} & Zwraca kompleksowe informacje o pojedynczej rozgrywce, obejmujące dane wszystkich uczestników, statystyki drużynowe oraz szczegóły przebiegu meczu. \\
-\hline
-\textbf{Parametry wejściowe} & \texttt{match\_id} (string) -- unikalny identyfikator meczu \\
-\hline
-\textbf{Zwracane dane} & \textbf{Informacje ogólne:} \newline \texttt{gameDuration} (int) -- czas trwania gry w sekundach \newline \texttt{gameMode} (string) -- tryb rozgrywki \newline \texttt{gameStartTimestamp} (int) -- czas rozpoczęcia \newline \texttt{gameVersion} (string) -- wersja gry \newline \texttt{queueId} (int) -- typ kolejki \newline \textbf{Dane uczestników (dla każdego gracza):} \newline \texttt{puuid, gameName, tagLine} -- identyfikatory \newline \texttt{championId, championName} -- wybrana postać \newline \texttt{kills, deaths, assists} -- statystyki zabójstw \newline \texttt{goldEarned} -- zdobyte złoto \newline \texttt{totalMinionsKilled} -- zabite miniony \newline \texttt{item0--item6} -- zakupione przedmioty \newline \texttt{summoner1Id, summoner2Id} -- zaklęcia przyzywacza \newline \texttt{perks} -- wybrane runy i statystyki \newline \texttt{damageDealt, damageTaken} -- zadane i otrzymane obrażenia \newline \texttt{win} (bool) -- informacja o zwycięstwie \newline \textbf{Dane drużynowe:} \newline \texttt{bans} -- zbanowane postacie \newline \texttt{objectives} -- zdobyte cele (smoki, barony, wieże) \newline \texttt{win} (bool) -- wynik drużyny \\
-\hline
-\textbf{Zastosowanie} & Kluczowa funkcjonalność aplikacji umożliwiająca prezentację szczegółowych informacji o przebiegu rozgrywki. Dane te są niezbędne do analizy wydajności gracza oraz zrozumienia strategii zastosowanych w danym meczu. \\
-\hline
-\end{tabularx}
-\end{table}
-
-\subsubsection{Endpoint aktywnych rozgrywek}
-
-Ostatni, lecz niezwykle istotny z perspektywy funkcjonalności aplikacji \textit{LeagueRats}, jest endpoint umożliwiający monitorowanie rozgrywek odbywających się w czasie rzeczywistym.
-
-\begin{table}[H]
-\centering
-\caption{Endpoint monitorowania gier na żywo}
-\label{tab:endpoints_spectator}
-\begin{tabularx}{\textwidth}{|l|X|}
-\hline
-\textbf{Endpoint} & \texttt{/lol/spectator/v5/active-games/by-summoner/\{puuid\}} \\
-\hline
-\textbf{Opis} & Zwraca informacje o aktualnie rozgrywanym meczu, w którym uczestniczy dany gracz. Jeśli użytkownik nie jest obecnie w grze, endpoint zwraca błąd 404. \\
-\hline
-\textbf{Parametry wejściowe} & \texttt{puuid} (string) -- identyfikator gracza \\
-\hline
-\textbf{Zwracane dane} & \texttt{gameId} (int) -- identyfikator rozgrywki \newline \texttt{gameType, gameMode} (string) -- typ i tryb gry \newline \texttt{gameStartTime} (int) -- czas rozpoczęcia \newline \texttt{gameLength} (int) -- bieżący czas trwania \newline \texttt{mapId} (int) -- identyfikator mapy \newline \texttt{bannedChampions} -- lista zbanowanych postaci \newline \texttt{participants} -- lista uczestników z wybranymi postaciami, zaklęciami oraz runami \newline \texttt{platformId} (string) -- identyfikator platformy \newline \texttt{gameQueueConfigId} (string) -- typ kolejki \\
-\hline
-\textbf{Zastosowanie} & Sprawdzenie, czy profesjonalni gracze aktualnie rozgrywają mecz. Funkcjonalność ta jest kluczowa dla integracji z platformą Twitch -- jeśli wykryta zostanie aktywna rozgrywka, aplikacja może automatycznie zaprezentować użytkownikowi link do transmisji na żywo. \\
-\hline
-\end{tabularx}
-\end{table}
-
-\subsubsection{Podsumowanie wykorzystania endpointów}
-
-Przedstawiony zestaw dziewięciu endpointów API stanowi kompletną podstawę funkcjonalną aplikacji \textit{LeagueRats}. Dzięki odpowiedniemu połączeniu tych zasobów możliwe jest zrealizowanie wszystkich założonych celów projektowych, w tym:
+API stosuje system limitowania zapytań (\textit{rate limiting}) na trzech poziomach \cite{riotratelimit2024}:
 
 \begin{itemize}
-    \item Wyszukiwanie oraz identyfikacja kont graczy na podstawie nazwy użytkownika.
-    \item Prezentacja podstawowych informacji o profilu gracza, w tym jego pozycji rankingowej oraz poziomu opanowania postaci.
-    \item Wyświetlanie szczegółowej historii rozgrywek wraz z kompleksowymi statystykami poszczególnych meczów.
-    \item Prezentacja rankingów najlepszych graczy w danym regionie.
-    \item Monitorowanie aktywnych rozgrywek profesjonalnych zawodników oraz integracja z transmisją na żywo.
+    \item \textbf{Limit aplikacji} -- globalny limit dla całego klucza API
+    \item \textbf{Limit metody} -- limit specyficzny dla poszczególnych endpointów
+    \item \textbf{Limit usługi} -- limit dla grupy powiązanych endpointów
 \end{itemize}
 
-Wybór endpointów został dokonany w sposób świadomy, z uwzględnieniem zarówno potrzeb funkcjonalnych aplikacji, jak i ograniczeń związanych z limitami zapytań narzucanymi przez Riot Games API. W kolejnych rozdziałach przedstawiono sposób, w jaki te dane są przetwarzane, agregowane oraz prezentowane użytkownikom końcowym.
+API zwraca informacje o limitach w nagłówkach odpowiedzi (\texttt{X-App-Rate-Limit-Count}, \texttt{X-Method-Rate-Limit-Count}), co pozwala na proaktywne zarządzanie częstotliwością zapytań. W przypadku przekroczenia limitu (kod 429), nagłówek \texttt{Retry-After} informuje o czasie do wygaśnięcia blokady.
+
+W aplikacji zaimplementowano mechanizm monitorowania limitów oraz strategię \textit{exponential backoff} przy zbliżaniu się do progów.
+
+\subsection{Data Dragon -- statyczne zasoby gry}
+
+Oprócz dynamicznych endpointów, Riot Games udostępnia \textbf{Data Dragon} -- repozytorium statycznych zasobów zawierające obrazy i metadane postaci, przedmiotów oraz run \cite{datadragon2024}. Zasoby są aktualizowane z każdym patchem gry i dostępne przez CDN:
+
+\begin{center}
+\texttt{https://ddragon.leagueoflegends.com/cdn/\{version\}/...}
+\end{center}
+
+Aplikacja wykorzystuje Data Dragon do wyświetlania ikon postaci, przedmiotów i run oraz mapowania identyfikatorów numerycznych na nazwy (np. \texttt{championId: 64} → Lee Sin).
+
+\subsection{Wykorzystane endpointy API}
+
+W projekcie zaimplementowano integrację z ośmioma endpointami Riot Games API, pogrupowanymi w cztery kategorie.
+
+\subsubsection{Identyfikacja kont}
+
+\begin{itemize}
+    \item \texttt{/riot/account/v1/accounts/by-riot-id/\{name\}/\{tag\}} -- wyszukiwanie konta na podstawie nazwy i tagu, zwraca PUUID
+    \item \texttt{/riot/account/v1/accounts/by-puuid/\{puuid\}} -- pobieranie aktualnej nazwy konta na podstawie PUUID (wykrywanie zmian nazwy)
+\end{itemize}
+
+\subsubsection{Rankingi i statystyki}
+
+\begin{itemize}
+    \item \texttt{/lol/league/v4/entries/by-puuid/\{puuid\}} -- pozycja rankingowa gracza (liga, dywizja, LP, bilans W/L)
+    \item \texttt{/lol/league/v4/challengerleagues/by-queue/\{queue\}} -- lista najlepszych graczy w regionie
+    \item \texttt{/lol/champion-mastery/v4/.../by-puuid/\{puuid\}} -- poziom opanowania postaci przez gracza
+\end{itemize}
+
+\subsubsection{Historia meczów}
+
+\begin{itemize}
+    \item \texttt{/lol/match/v5/matches/by-puuid/\{puuid\}/ids} -- lista identyfikatorów meczów gracza z możliwością filtrowania po typie kolejki i zakresie czasowym
+    \item \texttt{/lol/match/v5/matches/\{matchId\}} -- szczegółowe dane meczu: uczestnicy, statystyki KDA, przedmioty, runy, obrażenia, cele drużynowe
+\end{itemize}
+
+Endpoint szczegółów meczu zwraca najbogatszy zestaw danych -- kilkadziesiąt pól dla każdego z dziesięciu uczestników rozgrywki.
+
+\subsubsection{Aktywne rozgrywki}
+
+\begin{itemize}
+    \item \texttt{/lol/spectator/v5/active-games/by-summoner/\{puuid\}} -- informacje o trwającym meczu gracza (kod 404 jeśli gracz nie jest w grze)
+\end{itemize}
+
+Endpoint ten jest kluczowy dla funkcjonalności śledzenia profesjonalistów -- pozwala wykryć aktywną rozgrywkę i zaproponować użytkownikowi oglądanie transmisji na żywo.
+
+\subsection{Wnioski z pracy z API}
+
+Podczas implementacji aplikacji \textit{LeagueRats} wyciągnięto następujące wnioski dotyczące pracy z Riot Games API:
+
+\begin{itemize}
+    \item \textbf{Cachowanie jest kluczowe} -- ze względu na limity zapytań, efektywne cachowanie odpowiedzi (szczególnie danych meczów i profili) znacząco poprawia wydajność i redukuje ryzyko przekroczenia limitów.
+
+    \item \textbf{Obsługa błędów 404} -- kod 404 dla endpointu spectator nie oznacza błędu, lecz informację że gracz nie jest w grze. Wymaga to odmiennej obsługi niż typowe błędy.
+
+    \item \textbf{Różnice między regionami} -- niektóre regiony (szczególnie koreański) mają znacznie większą bazę graczy, co wpływa na czas odpowiedzi endpointów rankingowych.
+
+    \item \textbf{Wersjonowanie Data Dragon} -- konieczność śledzenia aktualnej wersji gry i aktualizacji cachowanych zasobów statycznych przy każdym patchu.
+
+    \item \textbf{Mapowanie platform na regiony} -- automatyzacja tego procesu eliminuje częsty błąd przy konstruowaniu zapytań do endpointów Match-V5.
+\end{itemize}

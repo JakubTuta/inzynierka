@@ -2,276 +2,104 @@
 \label{chap:architektura_aplikacji}
 \markboth{ARCHITEKTURA APLIKACJI}{ARCHITEKTURA APLIKACJI}
 
-Niniejszy rozdział przedstawia szczegółową architekturę techniczną aplikacji \textit{LeagueRats}, obejmującą zarówno strukturę systemu, wybór technologii, jak i organizację poszczególnych warstw aplikacji. Decyzje projektowe dotyczące architektury miały kluczowe znaczenie dla zapewnienia skalowalności, wydajności oraz łatwości utrzymania systemu.
+Rozdział przedstawia architekturę techniczną aplikacji \textit{LeagueRats}, obejmującą strukturę systemu, wybór technologii oraz organizację poszczególnych warstw.
 
 \subsection{Architektura systemu}
 
-Aplikacja \textit{LeagueRats} została zaprojektowana w oparciu o klasyczny model architektury klient-serwer, w którym wyraźnie oddzielono warstwę prezentacji (frontend) od warstwy logiki biznesowej oraz dostępu do danych (backend). Taki podział odpowiedzialności zapewnia elastyczność w rozwoju poszczególnych komponentów oraz ułatwia skalowanie systemu w przyszłości.
-
-\subsubsection{Warstwa frontendowa}
-
-Warstwa frontendowa odpowiada za prezentację danych użytkownikowi końcowemu oraz obsługę interakcji z interfejsem użytkownika. Komunikacja między frontendem a backendem odbywa się za pośrednictwem interfejsu REST API, który umożliwia wymianę danych w formacie JSON.
-
-Kluczowym mechanizmem optymalizującym wydajność aplikacji jest \textbf{cache'owanie danych po stronie klienta}. Dane pobrane z serwera są przechowywane w pamięci przeglądarki, co pozwala na ich ponowne wykorzystanie bez konieczności wykonywania dodatkowych zapytań sieciowych. Mechanizm ten znacząco redukuje opóźnienia oraz zmniejsza obciążenie serwera, szczególnie w przypadku danych, które rzadko ulegają zmianie (np. statystyki postaci, informacje o profesjonalnych graczach).
-
-\subsubsection{Warstwa backendowa}
-
-Warstwa backendowa pośredniczy między klientem a źródłami danych:
-
-\begin{itemize}
-    \item \textbf{Komunikacja z Riot Games API} -- pobieranie danych o graczach, meczach i statystykach.
-    \item \textbf{Operacje CRUD} -- zarządzanie danymi w Firebase Firestore (profesjonalni gracze, cache, historia meczów).
-    \item \textbf{Przetwarzanie danych} -- normalizacja i agregacja danych przed wysłaniem do klienta.
-\end{itemize}
-
-Architektura backendowa została zaprojektowana z uwzględnieniem zasady separacji odpowiedzialności (ang. \textit{separation of concerns}), co oznacza, że każdy moduł odpowiada za konkretny zakres funkcjonalności i może być rozwijany niezależnie od pozostałych komponentów.
-
-\subsection{Wybór technologii}
-
-Proces doboru technologii został przeprowadzony z uwzględnieniem zarówno wymagań funkcjonalnych aplikacji, jak i aspektów takich jak łatwość nauki, dostępność dokumentacji oraz wsparcie społeczności programistycznej. Poniżej przedstawiono szczegółowe uzasadnienie wyboru poszczególnych technologii wraz z porównaniem alternatywnych rozwiązań.
-
-\subsubsection{Technologia frontendowa -- Nuxt.js}
-
-Do implementacji warstwy klienckiej wybrano framework \textbf{Nuxt.js} \cite{nuxtjs2024docs}, będący rozszerzeniem popularnego frameworka Vue.js. Nuxt.js oferuje szereg funkcjonalności ułatwiających tworzenie nowoczesnych aplikacji internetowych, w tym renderowanie po stronie serwera (SSR), automatyczny routing oraz optymalizację wydajności.
-
-\begin{table}[H]
-\centering
-\caption{Porównanie frameworków frontendowych}
-\label{tab:frontend_comparison}
-\begin{tabularx}{\textwidth}{|l|X|X|X|}
-\hline
-\textbf{Kryterium} & \textbf{Nuxt.js (wybrane)} & \textbf{Next.js (React)} & \textbf{Angular} \\
-\hline
-\textbf{Krzywa uczenia się} & Łagodna -- intuicyjna składnia Vue.js & Średnia -- wymaga znajomości React i JSX & Stroma -- złożona architektura \\
-\hline
-\textbf{Rozmiar aplikacji} & Lekki -- mniejszy bundle size & Średni & Ciężki -- duży rozmiar frameworka \\
-\hline
-\textbf{Popularność} & Bardzo popularny, rozwijająca się społeczność & Najpopularniejszy w ekosystemie React & Popularny w aplikacjach enterprise \\
-\hline
-\textbf{Dokumentacja} & Bardzo dobra, szczegółowa & Bardzo dobra & Bardzo dobra, lecz obszerna \\
-\hline
-\textbf{Ekosystem} & Bogaty ekosystem Vue & Największy ekosystem bibliotek & Bogaty ekosystem \\
-\hline
-\end{tabularx}
-\end{table}
-
-\textbf{Uzasadnienie wyboru:} Nuxt.js został wybrany ze względu na łatwość nauki oraz prostotę składni Vue.js, co pozwoliło na szybkie prototypowanie oraz implementację interfejsu użytkownika. Dodatkowo, Nuxt.js charakteryzuje się mniejszym rozmiarem generowanego bundle'a w porównaniu do Angular, co przekłada się na krótszy czas ładowania aplikacji.
-
-\subsubsection{Język programowania backend -- Python}
-
-Do implementacji warstwy serwerowej wybrano język programowania \textbf{Python} \cite{python2024docs}, który od lat pozostaje jednym z najpopularniejszych wyborów do tworzenia aplikacji backendowych.
-
-\begin{table}[H]
-\centering
-\caption{Porównanie języków programowania backend}
-\label{tab:backend_language_comparison}
-\begin{tabularx}{\textwidth}{|l|X|X|X|}
-\hline
-\textbf{Kryterium} & \textbf{Python (wybrane)} & \textbf{Node.js (JavaScript)} & \textbf{Java} \\
-\hline
-\textbf{Prostota składni} & Bardzo prosta, czytelna składnia & Średnia -- asynchroniczność może być trudna & Złożona składnia \\
-\hline
-\textbf{Wydajność} & Dobra, wystarczająca dla większości aplikacji & Bardzo dobra w operacjach I/O & Bardzo dobra \\
-\hline
-\textbf{Ekosystem} & Ogromny wybór bibliotek, szczególnie do data science & Bogaty ekosystem npm & Bogaty ekosystem Maven/Gradle \\
-\hline
-\textbf{Społeczność} & Jedna z największych społeczności programistycznych & Bardzo duża społeczność & Duża społeczność enterprise \\
-\hline
-\textbf{Przystosowanie do serwerów} & Bardzo dobre wsparcie dla aplikacji serwerowych & Natywnie zaprojektowany do aplikacji serwerowych & Tradycyjnie używany w enterprise \\
-\hline
-\textbf{Asynchroniczność} & Wsparcie poprzez asyncio & Natywna asynchroniczność & Wsparcie poprzez wątki i executory \\
-\hline
-\end{tabularx}
-\end{table}
-
-\textbf{Uzasadnienie wyboru:} Python zapewnia prostotę implementacji, czytelny kod, dużą społeczność oraz natywne wsparcie dla programowania asynchronicznego (\texttt{asyncio}), niezbędne do wydajnej komunikacji z zewnętrznymi API.
-
-\subsubsection{Framework backend -- FastAPI}
-
-W ramach ekosystemu Pythona wybrano framework \textbf{FastAPI} \cite{fastapi2024docs} do implementacji interfejsu REST API.
-
-\begin{table}[H]
-\centering
-\caption{Porównanie frameworków Python do tworzenia API}
-\label{tab:backend_framework_comparison}
-\begin{tabularx}{\textwidth}{|l|X|X|X|}
-\hline
-\textbf{Kryterium} & \textbf{FastAPI (wybrane)} & \textbf{Django + DRF} & \textbf{Flask} \\
-\hline
-\textbf{Prostota} & Prosty, zwięzły kod & Bardziej złożony, wymaga konfiguracji & Bardzo prosty, minimalny \\
-\hline
-\textbf{Asynchroniczność} & Natywne wsparcie async/await & Częściowe wsparcie (od Django 3.1) & Wymaga rozszerzeń (Quart) \\
-\hline
-\textbf{Wydajność} & Bardzo wysoka -- jeden z najszybszych frameworków Python & Dobra, lecz wolniejsza niż FastAPI & Dobra \\
-\hline
-\textbf{Dokumentacja API} & Automatyczna generacja OpenAPI/Swagger & Wymaga dodatkowej konfiguracji & Wymaga dodatkowych bibliotek \\
-\hline
-\textbf{Walidacja danych} & Wbudowana poprzez Pydantic & Wymaga Django Forms/Serializers & Wymaga dodatkowych bibliotek \\
-\hline
-\textbf{Zastosowanie} & Mikrousługi, REST API & Aplikacje full-stack & Mikrousługi, prototypy \\
-\hline
-\end{tabularx}
-\end{table}
-
-\textbf{Uzasadnienie wyboru:} FastAPI został wybrany ze względu na natywne wsparcie dla programowania asynchronicznego, co pozwala na wydajną obsługę wielu równoczesnych żądań do zewnętrznych API. Framework charakteryzuje się bardzo wysoką wydajnością, dorównującą rozwiązaniom opartym na Node.js czy Go. Dodatkowo, FastAPI oferuje automatyczną walidację danych wejściowych poprzez integrację z biblioteką Pydantic oraz automatyczne generowanie dokumentacji API w standardzie OpenAPI, co znacząco przyspiesza proces rozwoju oraz ułatwia testowanie.
-
-\subsubsection{Baza danych -- Firebase Firestore}
-
-Do przechowywania danych wybrano bazę \textbf{Firebase Firestore} \cite{firestore2024docs}, będącą częścią platformy Firebase oferowanej przez Google.
-
-\begin{table}[H]
-\centering
-\caption{Porównanie baz danych}
-\label{tab:database_comparison}
-\begin{tabularx}{\textwidth}{|l|X|X|X|}
-\hline
-\textbf{Kryterium} & \textbf{Firestore (wybrane)} & \textbf{MongoDB} & \textbf{PostgreSQL} \\
-\hline
-\textbf{Typ bazy} & NoSQL (dokumentowa) & NoSQL (dokumentowa) & SQL (relacyjna) \\
-\hline
-\textbf{Integracja z GCP} & Natywna integracja, część ekosystemu Firebase & Wymaga konfiguracji & Wymaga konfiguracji (Cloud SQL) \\
-\hline
-\textbf{Prostota konfiguracji} & Bardzo prosta -- bez konieczności zarządzania serwerem & Wymaga instalacji i konfiguracji & Wymaga instalacji i konfiguracji \\
-\hline
-\textbf{Operacje CRUD} & Bardzo szybkie, zoptymalizowane & Bardzo szybkie & Szybkie \\
-\hline
-\textbf{Indeksowanie} & Automatyczne indeksowanie & Wymaga ręcznej konfiguracji & Wymaga ręcznej konfiguracji \\
-\hline
-\textbf{Bezpieczeństwo} & Firestore Security Rules -- deklaratywne reguły dostępu & Wymaga implementacji w aplikacji & Wymaga implementacji w aplikacji \\
-\hline
-\textbf{Skalowanie} & Automatyczne skalowanie & Wymaga konfiguracji shardingu & Wymaga konfiguracji replikacji \\
-\hline
-\end{tabularx}
-\end{table}
-
-\textbf{Uzasadnienie wyboru:} Firestore został wybrany ze względu na natywną integrację z platformą Google Cloud Platform, która stanowi podstawę infrastruktury hostingowej aplikacji. Baza danych oparta na modelu NoSQL pozwala na przechowywanie danych w formie kolekcji oraz dokumentów, co jest dobrze dopasowane do struktury danych w aplikacji \textit{LeagueRats}. Firestore oferuje automatyczne indeksowanie, co eliminuje konieczność ręcznej optymalizacji zapytań, oraz system \textit{Firestore Security Rules}, który umożliwia deklaratywne zarządzanie uprawnieniami dostępu do danych bez konieczności implementacji logiki zabezpieczeń w kodzie aplikacji.
-
-\subsubsection{Wykorzystanie platformy Firebase}
-
-W ramach projektu wykorzystano dwa kluczowe serwisy platformy Firebase:
-
-\begin{itemize}
-    \item \textbf{Firebase Firestore} -- baza danych NoSQL służąca do przechowywania informacji o profesjonalnych graczach, cache'owanych danych z Riot Games API oraz historii meczów.
-    \item \textbf{Firebase Hosting} \cite{firebasehosting2024docs} -- usługa hostingowa służąca do wdrożenia aplikacji frontendowej. Firebase Hosting oferuje globalną sieć CDN (Content Delivery Network), co zapewnia szybkie ładowanie aplikacji niezależnie od lokalizacji użytkownika.
-\end{itemize}
-
-\subsubsection{Platforma hostingowa -- Google Cloud Platform}
-
-Do hostingu komponentów backendowych wybrano platformę \textbf{Google Cloud Platform (GCP)} \cite{gcp2024docs}.
-
-\begin{table}[H]
-\centering
-\caption{Porównanie platform chmurowych}
-\label{tab:cloud_comparison}
-\begin{tabularx}{\textwidth}{|l|X|X|X|}
-\hline
-\textbf{Kryterium} & \textbf{Google Cloud Platform (wybrane)} & \textbf{Amazon Web Services (AWS)} & \textbf{Microsoft Azure} \\
-\hline
-\textbf{Integracja z Firebase} & Natywna integracja -- ta sama platforma & Wymaga dodatkowej konfiguracji & Wymaga dodatkowej konfiguracji \\
-\hline
-\textbf{Łatwość użycia} & Intuicyjny interfejs & Bardziej złożony interfejs & Średnia złożoność \\
-\hline
-\textbf{Ceny} & Konkurencyjne, darmowy tier & Konkurencyjne, darmowy tier & Konkurencyjne, darmowy tier \\
-\hline
-\textbf{Dokumentacja} & Bardzo dobra & Bardzo obszerna & Bardzo dobra \\
-\hline
-\textbf{Ekosystem} & Bogaty zestaw usług & Największy ekosystem usług & Bogaty zestaw usług \\
-\hline
-\end{tabularx}
-\end{table}
-
-\textbf{Uzasadnienie wyboru:} Google Cloud Platform został wybrany ze względu na natywną integrację z Firebase, co eliminuje konieczność konfiguracji połączeń międzychmurowych. Platforma oferuje intuicyjny interfejs zarządzania oraz konkurencyjne ceny. W ramach projektu wykorzystano następujące usługi GCP:
-
-\begin{itemize}
-    \item \textbf{Artifact Registry} \cite{artifactregistry2024docs} -- rejestr służący do przechowywania obrazów Docker zawierających skonteneryzowaną aplikację backendową.
-    \item \textbf{Cloud Run} \cite{cloudrun2024docs} -- usługa serverless umożliwiająca uruchamianie kontenerów Docker bez konieczności zarządzania infrastrukturą serwerową. Cloud Run automatycznie skaluje aplikację w zależności od obciążenia oraz rozlicza tylko za faktycznie wykorzystany czas obliczeniowy.
-    \item \textbf{Cloud Storage} \cite{cloudstorage2024docs} -- usługa przechowywania obiektów wykorzystywana do hostingu statycznych zasobów, takich jak obrazy postaci, przedmiotów oraz inne grafiki wykorzystywane w aplikacji.
-\end{itemize}
-
-\subsubsection{Biblioteki pomocnicze}
-
-W ramach projektu wykorzystano szereg bibliotek zewnętrznych, które ułatwiły implementację poszczególnych funkcjonalności:
-
-\textbf{Frontend:}
-\begin{itemize}
-    \item \textbf{Vuetify} \cite{vuetify2024docs} -- biblioteka komponentów UI dla Vue.js, oferująca gotowe komponenty zgodne z Material Design. Wykorzystanie Vuetify pozwoliło na szybką implementację estetycznego interfejsu użytkownika bez konieczności tworzenia komponentów od podstaw.
-    \item \textbf{Pinia} \cite{pinia2024docs} -- biblioteka zarządzania stanem aplikacji dla Vue.js. Pinia oferuje prostsze API w porównaniu do Vuex oraz lepszą integrację z TypeScript. Wykorzystana do przechowywania danych cache'owanych oraz zarządzania stanem globalnym aplikacji.
-    \item \textbf{Chart.js} \cite{chartjs2024docs} -- biblioteka do tworzenia interaktywnych wykresów oraz wizualizacji danych. Wykorzystana do prezentacji statystyk graczy oraz trendów w wynikach meczów.
-\end{itemize}
-
-\textbf{Backend:}
-\begin{itemize}
-    \item \textbf{Pydantic} \cite{pydantic2024docs} -- biblioteka do walidacji danych oraz tworzenia modeli typowanych. Pydantic jest integralną częścią FastAPI i zapewnia automatyczną walidację danych wejściowych oraz generowanie dokumentacji API.
-    \item \textbf{HTTPX} \cite{httpx2024docs} -- asynchroniczny klient HTTP wykorzystywany do komunikacji z Riot Games API. HTTPX oferuje pełne wsparcie dla async/await oraz jest następcą popularnej biblioteki Requests.
-\end{itemize}
-
-\subsection{Architektura backendu}
-
-\subsubsection{Struktura REST API}
-
-Backend aplikacji został zaprojektowany w oparciu o architekturę \textbf{REST (Representational State Transfer)}, która stanowi najpopularniejszy standard projektowania interfejsów API dla aplikacji internetowych. REST opiera się na wykorzystaniu standardowych metod HTTP (GET, POST, PUT, DELETE) do wykonywania operacji na zasobach.
-
-\textbf{Porównanie z alternatywnymi architekturami API:}
-
-\begin{itemize}
-    \item \textbf{GraphQL} -- bardziej elastyczne zapytania, ale większa złożoność implementacji. W kontekście aplikacji wykonującej głównie operacje CRUD na dobrze zdefiniowanych zasobach, GraphQL stanowiłby nadmiarowe rozwiązanie (ang. \textit{overkill}).
-    \item \textbf{gRPC} -- wysoka wydajność, ale brak wsparcia w przeglądarkach webowych bez dodatkowych warstw proxy. Nie jest odpowiedni dla aplikacji webowych komunikujących się bezpośrednio z backendem.
-    \item \textbf{SOAP} -- przestarzały standard, zbyt ciężki dla nowoczesnych aplikacji internetowych.
-\end{itemize}
-
-\textbf{Uzasadnienie wyboru REST:} Dla aplikacji \textit{LeagueRats}, która wykonuje głównie operacje odczytu oraz zapisu prostych struktur danych, architektura REST stanowi optymalne rozwiązanie. Jest prosta w implementacji, szeroko wspierana przez narzędzia oraz zrozumiała dla programistów. Dodatkowo, FastAPI oferuje doskonałe wsparcie dla tworzenia API w stylu RESTful.
-
-\subsubsection{Schemat komunikacji z Riot Games API}
-
-Komunikacja z Riot Games API została zaimplementowana z wykorzystaniem asynchronicznego klienta HTTP -- biblioteki \textbf{HTTPX}. Asynchroniczność pozwala na równoczesne wykonywanie wielu zapytań do API bez blokowania głównego wątku aplikacji, co znacząco poprawia wydajność serwera.
-
-Zapytania do Riot Games API są wykonywane w odpowiedzi na żądania użytkowników oraz w ramach procesów cache'owania danych. Serwer backend pełni rolę pośrednika, który agreguje dane z różnych endpointów API, przetwarza je oraz zwraca w ujednoliconym formacie do aplikacji klienckiej.
-
-\subsubsection{Zarządzanie kluczem API}
-
-Klucz produkcyjny Riot Games API jest przechowywany wyłącznie po stronie serwera, w pliku \texttt{.env} zawierającym zmienne środowiskowe. Plik ten nie jest wersjonowany w repozytorium kodu źródłowego oraz jest chroniony przed nieautoryzowanym dostępem poprzez odpowiednie uprawnienia systemowe.
-
-Aplikacja backendowa pobiera klucz API jako zmienną środowiskową podczas uruchamiania, co zapewnia, że klucz nie jest widoczny w kodzie źródłowym. Takie podejście jest zgodne z najlepszymi praktykami bezpieczeństwa aplikacji oraz minimalizuje ryzyko przypadkowego ujawnienia poufnych danych.
-
-\subsection{Architektura frontendu}
-
-Architektura warstwy klienckiej została zaprojektowana z uwzględnieniem zasady modularności oraz ponownego wykorzystania kodu. Aplikacja składa się z dużej liczby \textbf{komponentów modularnych}, które mogą być wykorzystywane w różnych miejscach interfejsu użytkownika. Komponenty te są niezależne, samodzielne jednostki kodu odpowiedzialne za renderowanie konkretnych fragmentów interfejsu.
-
-\textbf{Wspólna logika biznesowa} została wydzielona do plików \textbf{composable}, które stanowią funkcje wielokrotnego użytku zawierające logikę niezwiązaną bezpośrednio z prezentacją. Dzięki temu kod aplikacji jest bardziej zorganizowany oraz łatwiejszy w utrzymaniu.
-
-\textbf{Logika związana z komunikacją z serwerem} oraz cache'owaniem danych po stronie klienta została umieszczona w \textbf{Pinia stores}. Pinia pełni rolę centralnego repozytorium stanu aplikacji, które zarządza danymi pobranymi z serwera, przechowuje je w pamięci przeglądarki oraz zapewnia ich dostępność dla wszystkich komponentów interfejsu użytkownika.
-
-\subsection{Struktura bazy danych}
-
-Baza danych Firebase Firestore została zaprojektowana w oparciu o model dokumentowy, w którym dane są organizowane w formie kolekcji oraz dokumentów. Poniżej przedstawiono uproszczoną strukturę głównych kolekcji wykorzystywanych w aplikacji:
-
-\begin{itemize}
-    \item \textbf{accounts} -- przechowuje informacje o kontach graczy, w tym PUUID, nazwę użytkownika, tag oraz region.
-    \item \textbf{active\_pro\_matches} -- przechowuje informacje o aktualnie trwających rozgrywkach profesjonalnych graczy.
-    \item \textbf{champion\_history} -- przechowuje historyczne dane dotyczące statystyk postaci w profesjonalnych rozgrywkach.
-    \item \textbf{champion\_history/matches} -- przechowuje szczegółowe informacje o meczach dla poszczególnych postaci.
-    \item \textbf{help} -- przechowuje dane pomocnicze oraz konfiguracyjne.
-    \item \textbf{leaderboard} -- przechowuje rankingi najlepszych graczy w poszczególnych regionach.
-    \item \textbf{live\_streams} -- przechowuje informacje o aktywnych transmisjach na platformie Twitch.
-    \item \textbf{match\_history} -- przechowuje historie meczów powiązane z kontami graczy.
-    \item \textbf{pro\_players} -- przechowuje informacje o profesjonalnych zawodnikach, ich drużynach oraz kontach.
-\end{itemize}
-
-Na rysunku \ref{fig:database_schema} przedstawiono uproszczony schemat struktury bazy danych, ilustrujący główne kolekcje oraz relacje pomiędzy nimi. Schemat pokazuje organizację danych w formie dokumentowej charakterystycznej dla baz NoSQL, gdzie kolekcja \texttt{champion\_history} zawiera podkolekcję \texttt{matches}, co umożliwia hierarchiczne przechowywanie powiązanych informacji.
+Aplikacja została zaprojektowana w oparciu o model klient-serwer z wyraźnym podziałem na warstwę prezentacji (frontend) oraz warstwę logiki biznesowej (backend). Komunikacja między warstwami odbywa się za pośrednictwem REST API w formacie JSON.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.9\textwidth]{zdjecia/diagram_bazy_danych-uproszczony.jpg}
-\caption{Uproszczony schemat struktury bazy danych Firebase Firestore przedstawiający główne kolekcje oraz relację hierarchiczną pomiędzy kolekcją \texttt{champion\_history} a podkolekcją \texttt{matches}}
+\caption{Schemat struktury bazy danych Firebase Firestore}
 \label{fig:database_schema}
 \end{figure}
 
-Szczegółowa struktura pól w poszczególnych kolekcjach oraz relacje pomiędzy dokumentami zostaną przedstawione w kolejnym rozdziale poświęconym implementacji.
+\subsubsection{Warstwa frontendowa}
 
-Firestore automatycznie zarządza indeksami bazy danych, co oznacza, że podstawowe zapytania są optymalizowane bez konieczności ręcznej konfiguracji. W przypadku bardziej złożonych zapytań wymagających filtrowania według wielu pól, Firestore automatycznie sugeruje utworzenie złożonych indeksów, które można wygenerować za pomocą jednego kliknięcia w konsoli administracyjnej.
+Warstwa frontendowa odpowiada za prezentację danych oraz obsługę interakcji użytkownika. Kluczowym mechanizmem optymalizującym wydajność jest cache'owanie danych w pamięci przeglądarki, co redukuje liczbę zapytań sieciowych.
+
+\subsubsection{Warstwa backendowa}
+
+Backend pośredniczy między klientem a źródłami danych:
+\begin{itemize}
+    \item Komunikacja z Riot Games API -- pobieranie danych o graczach i meczach
+    \item Operacje CRUD w Firebase Firestore -- zarządzanie danymi aplikacji
+    \item Przetwarzanie i agregacja danych przed wysłaniem do klienta
+\end{itemize}
+
+\subsection{Wybór technologii}
+
+\subsubsection{Frontend -- Nuxt.js}
+
+Do implementacji warstwy klienckiej wybrano framework \textbf{Nuxt.js} \cite{nuxtjs2024docs} (rozszerzenie Vue.js). Wybór podyktowany był łagodną krzywą uczenia się, intuicyjną składnią Vue.js oraz mniejszym rozmiarem bundle'a w porównaniu do Angulara. Framework oferuje automatyczny routing, renderowanie po stronie serwera (SSR) oraz optymalizację wydajności.
+
+\subsubsection{Backend -- Python z FastAPI}
+
+Warstwę serwerową zaimplementowano w języku \textbf{Python} \cite{python2024docs} z wykorzystaniem frameworka \textbf{FastAPI} \cite{fastapi2024docs}. Wybór uzasadniony:
+\begin{itemize}
+    \item Natywne wsparcie dla programowania asynchronicznego (\texttt{async/await}) -- kluczowe dla wydajnej komunikacji z zewnętrznymi API
+    \item Bardzo wysoka wydajność -- FastAPI jest jednym z najszybszych frameworków Python
+    \item Automatyczna walidacja danych poprzez Pydantic
+    \item Automatyczna generacja dokumentacji API (OpenAPI/Swagger)
+\end{itemize}
+
+\subsubsection{Baza danych -- Firebase Firestore}
+
+Do przechowywania danych wybrano bazę \textbf{Firebase Firestore} \cite{firestore2024docs}. Wybór uzasadniony natywną integracją z Google Cloud Platform oraz modelem NoSQL (dokumentowym), który dobrze pasuje do struktury danych aplikacji. Firestore oferuje automatyczne indeksowanie, skalowanie oraz deklaratywny system reguł bezpieczeństwa.
+
+\subsubsection{Platforma hostingowa -- Google Cloud Platform}
+
+Backend hostowany jest na \textbf{Google Cloud Platform} \cite{gcp2024docs}, co zapewnia natywną integrację z Firebase. Wykorzystane usługi:
+\begin{itemize}
+    \item \textbf{Cloud Run} \cite{cloudrun2024docs} -- serverless hosting kontenerów Docker z automatycznym skalowaniem
+    \item \textbf{Artifact Registry} \cite{artifactregistry2024docs} -- rejestr obrazów Docker
+    \item \textbf{Cloud Storage} \cite{cloudstorage2024docs} -- hosting statycznych zasobów (obrazy postaci, przedmiotów)
+\end{itemize}
+
+Frontend hostowany jest na \textbf{Firebase Hosting} \cite{firebasehosting2024docs} z globalną siecią CDN.
+
+\subsubsection{Biblioteki pomocnicze}
+
+\textbf{Frontend:}
+\begin{itemize}
+    \item \textbf{Vuetify} \cite{vuetify2024docs} -- biblioteka komponentów UI (Material Design)
+    \item \textbf{Pinia} \cite{pinia2024docs} -- zarządzanie stanem aplikacji
+    \item \textbf{Chart.js} \cite{chartjs2024docs} -- wizualizacja danych i wykresy
+\end{itemize}
+
+\textbf{Backend:}
+\begin{itemize}
+    \item \textbf{Pydantic} \cite{pydantic2024docs} -- walidacja danych i modele typowane
+    \item \textbf{HTTPX} \cite{httpx2024docs} -- asynchroniczny klient HTTP do komunikacji z Riot Games API
+\end{itemize}
+
+\subsection{Architektura backendu}
+
+Backend udostępnia REST API dla aplikacji klienckiej. Komunikacja z Riot Games API wykorzystuje asynchroniczny klient HTTPX, co pozwala na równoczesne wykonywanie wielu zapytań bez blokowania głównego wątku.
+
+Klucz produkcyjny Riot Games API przechowywany jest w zmiennych środowiskowych (plik \texttt{.env}), które nie są wersjonowane w repozytorium. Aplikacja pobiera klucz podczas uruchamiania, zgodnie z najlepszymi praktykami bezpieczeństwa.
+
+\subsection{Architektura frontendu}
+
+Aplikacja kliencka oparta jest na modularnych komponentach Vue.js. Wspólna logika biznesowa wydzielona została do plików \textbf{composable}, natomiast logika komunikacji z serwerem i cache'owania umieszczona w \textbf{Pinia stores} -- centralnym repozytorium stanu aplikacji.
+
+\subsection{Struktura bazy danych}
+
+Firebase Firestore wykorzystuje model dokumentowy z następującymi głównymi kolekcjami:
+
+\begin{itemize}
+    \item \textbf{accounts} -- konta graczy (PUUID, nazwa, tag, region)
+    \item \textbf{pro\_players} -- profesjonalni zawodnicy i ich drużyny
+    \item \textbf{match\_history} -- historie meczów graczy
+    \item \textbf{champion\_history} -- statystyki postaci z podkolekcją \texttt{matches}
+    \item \textbf{leaderboard} -- rankingi najlepszych graczy per region
+    \item \textbf{live\_streams} -- aktywne transmisje Twitch
+    \item \textbf{active\_pro\_matches} -- trwające mecze profesjonalistów
+\end{itemize}
+
+Szczegółowa struktura pól zostanie przedstawiona w rozdziale implementacji.
 
 \subsection{Podsumowanie}
 
-W niniejszym rozdziale przedstawiono szczegółową architekturę techniczną aplikacji \textit{LeagueRats}, obejmującą strukturę systemu opartą na modelu klient-serwer, uzasadnienie wyboru poszczególnych technologii oraz organizację warstw backendowej i frontendowej. Decyzje projektowe zostały podjęte z uwzględnieniem zarówno wymagań funkcjonalnych aplikacji, jak i aspektów takich jak łatwość implementacji, skalowalność oraz bezpieczeństwo danych.
-
-Wybór Nuxt.js jako frameworka frontendowego, Pythona z FastAPI jako backendu oraz Firebase Firestore jako bazy danych pozwolił na szybkie prototypowanie oraz implementację funkcjonalności aplikacji przy jednoczesnym zachowaniu wysokiej jakości kodu oraz wydajności systemu. W kolejnym rozdziale przedstawiono szczegóły implementacyjne poszczególnych modułów aplikacji wraz z przykładami kodu źródłowego.
+Architektura aplikacji oparta na modelu klient-serwer z Nuxt.js (frontend), FastAPI (backend) oraz Firebase Firestore (baza danych) pozwoliła na szybkie prototypowanie przy zachowaniu wydajności i skalowalności. Hosting na Google Cloud Platform zapewnia natywną integrację między usługami oraz automatyczne skalowanie.

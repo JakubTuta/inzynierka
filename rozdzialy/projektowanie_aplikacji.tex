@@ -2,175 +2,61 @@
 \label{chap:projektowanie_aplikacji}
 \markboth{PROJEKTOWANIE APLIKACJI}{PROJEKTOWANIE APLIKACJI}
 
-Niniejszy rozdział przedstawia proces projektowania interfejsu użytkownika oraz architektury wizualnej aplikacji \textit{LeagueRats}. W przeciwieństwie do klasycznego podejścia, w którym etap projektowania obejmuje tworzenie szczegółowych makiet oraz prototypów w narzędziach typu Figma czy Adobe XD, w ramach realizowanego projektu zastosowano metodologię opartą na analizie rozwiązań konkurencyjnych oraz iteracyjnym rozwoju bezpośrednio w kodzie. Takie podejście pozwoliło na szybsze prototypowanie oraz elastyczne dostosowywanie interfejsu w odpowiedzi na pojawiające się wymagania.
+Rozdział przedstawia proces projektowania interfejsu użytkownika aplikacji \textit{LeagueRats}. Zamiast klasycznego podejścia opartego na tworzeniu makiet w narzędziach typu Figma, zastosowano metodologię \textit{design in the browser} -- iteracyjne projektowanie bezpośrednio w kodzie z wykorzystaniem biblioteki komponentów Vuetify.
 
 \subsection{Metodologia projektowania}
 
-Proces projektowania aplikacji rozpoczęto od przeprowadzenia analizy porównawczej istniejących rozwiązań dostępnych na rynku. Celem tej analizy było zidentyfikowanie najlepszych praktyk projektowych stosowanych w popularnych aplikacjach analitycznych dla \textit{League of Legends}, a także rozpoznanie powszechnych błędów interfejsowych, które mogą negatywnie wpływać na doświadczenie użytkownika.
+Proces projektowania rozpoczęto od analizy interfejsów konkurencyjnych aplikacji (OP.GG, Tracking the Pros, ProBuilds.net), której wyniki przedstawiono w rozdziale \ref{chap:istniejace_rozwiazania}. Na tej podstawie zidentyfikowano wzorce projektowe, które warto zaadaptować, oraz błędy, których należy unikać.
 
-Zamiast tworzyć makiety w dedykowanych narzędziach graficznych, zdecydowano się na podejście polegające na bezpośredniej implementacji komponentów interfejsu użytkownika z równoczesnym testowaniem ich funkcjonalności oraz estetyki. Takie podejście, często określane jako \textit{design in the browser}, pozwala na szybsze iteracje oraz lepsze zrozumienie ograniczeń technologicznych, które mogą wpływać na finalny wygląd aplikacji.
+Bezpośrednia implementacja w kodzie pozwoliła na:
+\begin{itemize}
+    \item Szybsze iteracje bez konieczności tłumaczenia makiet na kod
+    \item Natychmiastowe testowanie responsywności na różnych urządzeniach
+    \item Lepsze zrozumienie ograniczeń technologicznych wpływających na wygląd
+\end{itemize}
 
-\subsection{Analiza rozwiązań konkurencyjnych}
-
-W celu zidentyfikowania mocnych oraz słabych stron istniejących aplikacji, przeprowadzono szczegółową analizę trzech wiodących serwisów: \textbf{OP.GG}, \textbf{Tracking the Pros} oraz \textbf{ProBuilds.net}. Analiza skupiała się na aspektach wizualnych oraz funkcjonalnych interfejsu użytkownika, ze szczególnym uwzględnieniem ergonomii, czytelności oraz organizacji informacji.
-
-\begin{table}[H]
-\centering
-\caption{Analiza zalet i wad interfejsów konkurencyjnych aplikacji}
-\label{tab:analiza_konkurencji_ui}
-\begin{tabularx}{\textwidth}{|l|X|X|}
-\hline
-\textbf{Aplikacja} & \textbf{Zalety wizualne i funkcjonalne} & \textbf{Wady wizualne i funkcjonalne} \\
-\hline
-\textbf{OP.GG} & 
-\begin{itemize}[leftmargin=*, nosep, after=\vspace{-\baselineskip}]
-    \item Rozbudowana funkcjonalność -- dostęp do szerokiego zakresu danych statystycznych.
-    \item Czytelna kolorystyka -- wyraźne rozróżnienie zwycięstw (niebieski) i porażek (czerwony).
-    \item Stałe pole wyszukiwania dostępne w nagłówku strony.
-    \item Dobrze zorganizowana struktura informacji o profilu gracza.
-\end{itemize} & 
-\begin{itemize}[leftmargin=*, nosep, after=\vspace{-\baselineskip}]
-    \item Przesycenie reklamami -- liczne bannery reklamowe rozpraszają uwagę użytkownika.
-    \item Nadmiar informacji -- niektóre sekcje zawierają zbyt wiele danych prezentowanych jednocześnie, co utrudnia ich analizę.
-    \item Zagęszczenie komponentów -- elementy interfejsu są umieszczone blisko siebie, co zmniejsza czytelność.
-    \item Ograniczona responsywność -- interfejs nie zawsze poprawnie dostosowuje się do mniejszych ekranów.
-\end{itemize} \\
-\hline
-\textbf{Tracking the Pros} & 
-\begin{itemize}[leftmargin=*, nosep, after=\vspace{-\baselineskip}]
-    \item Przejrzysty układ informacji o profesjonalnych graczach.
-    \item Minimalistyczny design -- brak nadmiaru elementów wizualnych.
-    \item Szybki dostęp do informacji o aktywnych kontach profesjonalistów.
-    \item Intuicyjna nawigacja pomiędzy drużynami i graczami.
-\end{itemize} & 
-\begin{itemize}[leftmargin=*, nosep, after=\vspace{-\baselineskip}]
-    \item Ograniczona funkcjonalność dla kont nieprofesjonalnych -- brak możliwości wyszukiwania zwykłych użytkowników.
-    \item Brak integracji z transmisją na żywo.
-    \item Przestarzały interfejs -- estetyka strony nie odpowiada współczesnym standardom projektowania.
-    \item Niska responsywność -- interfejs słabo działa na urządzeniach mobilnych.
-\end{itemize} \\
-\hline
-\textbf{ProBuilds.net} & 
-\begin{itemize}[leftmargin=*, nosep, after=\vspace{-\baselineskip}]
-    \item Skupienie na konkretnym celu -- prezentacja buildów postaci.
-    \item Czytelna prezentacja przedmiotów oraz run.
-    \item Dobrze zorganizowany system filtrowania postaci.
-    \item Estetyczny i nowoczesny design.
-\end{itemize} & 
-\begin{itemize}[leftmargin=*, nosep, after=\vspace{-\baselineskip}]
-    \item Ograniczony zakres danych -- brak szczegółowych statystyk meczowych.
-    \item Wąska specjalizacja -- aplikacja nie oferuje kompleksowej analizy kont graczy.
-    \item Obecność reklam typu pop-up.
-    \item Brak możliwości śledzenia aktywnych rozgrywek.
-\end{itemize} \\
-\hline
-\end{tabularx}
-\end{table}
-
-Analiza przedstawiona w tabeli \ref{tab:analiza_konkurencji_ui} pozwoliła zidentyfikować kluczowe obszary, które wymagały uwagi na etapie projektowania aplikacji \textit{LeagueRats}. Najczęściej powtarzającymi się problemami były: przesycenie reklamami, nadmiar informacji prezentowanych jednocześnie, niedostateczna responsywność oraz brak kompleksowego podejścia łączącego śledzenie profesjonalnych graczy z analizą kont indywidualnych.
-
-\subsection{Zasady projektowania interfejsów użytkownika}
-
-Przed przystąpieniem do implementacji interfejsu aplikacji \textit{LeagueRats}, zdefiniowano zestaw uniwersalnych zasad projektowania interfejsów użytkownika, które miały stanowić fundament wszystkich decyzji projektowych. Zasady te opierają się na sprawdzonych praktykach z dziedziny \textit{User Experience} (UX) oraz \textit{User Interface} (UI) design.
-
-\subsubsection{Zasada spójności}
-
-Elementy o podobnym przeznaczeniu powinny wyglądać i zachowywać się identycznie w całej aplikacji (kolorystyka, typografia, ikony, interakcje).
-
-\textbf{Uzasadnienie:} Spójność redukuje krzywą uczenia się i zwiększa przewidywalność systemu.
-
-\subsubsection{Zasada hierarchii informacji}
-
-Informacje prezentowane użytkownikowi powinny być uporządkowane według ich istotności. Najważniejsze dane powinny być umieszczone w najbardziej widocznych miejscach interfejsu, natomiast szczegóły drugorzędne mogą być dostępne po dodatkowych interakcjach (np. rozwinięciu sekcji, kliknięciu przycisku).
-
-\textbf{Uzasadnienie:} Hierarchia informacji ułatwia użytkownikowi szybkie odnalezienie kluczowych danych oraz zapobiega przytłoczeniu nadmiarem treści.
-
-\subsubsection{Zasada minimalizmu}
-
-Interfejs powinien zawierać tylko te elementy, które są niezbędne do realizacji konkretnych funkcji. Nadmiar ozdobników, nieużywanych przycisków czy zbędnych animacji powinien być eliminowany, aby skupić uwagę użytkownika na treści merytorycznej.
-
-\textbf{Uzasadnienie:} Minimalistyczne podejście zwiększa czytelność interfejsu oraz skraca czas potrzebny na wykonanie zadań.
-
-\subsubsection{Zasada responsywności}
-
-Aplikacja musi poprawnie funkcjonować oraz zachowywać czytelność na urządzeniach o różnych rozmiarach ekranów. Elementy interfejsu powinny automatycznie dostosowywać swój układ oraz rozmiar w zależności od rozdzielczości wyświetlacza.
-
-\textbf{Uzasadnienie:} Współczesne aplikacje internetowe są używane na różnorodnych urządzeniach. Brak responsywności ogranicza dostępność aplikacji oraz pogarsza doświadczenie użytkownika.
-
-\subsubsection{Zasada dostępności}
-
-Interfejs powinien być zaprojektowany w sposób uwzględniający potrzeby użytkowników o różnych możliwościach percepcyjnych. Obejmuje to odpowiedni kontrast kolorów, czytelne czcionki oraz unikanie elementów wymagających precyzyjnych interakcji na urządzeniach dotykowych.
-
-\textbf{Uzasadnienie:} Dostępność zwiększa zasięg aplikacji oraz zapewnia, że każdy użytkownik, niezależnie od swoich ograniczeń, może swobodnie korzystać z systemu.
-
-\subsubsection{Zasada przewidywalności}
-
-Zachowanie elementów interfejsu powinno być intuicyjne oraz zgodne z oczekiwaniami użytkowników. Przyciski powinny wyglądać jak przyciski, linki jak linki, a interakcje powinny prowadzić do spodziewanych rezultatów.
-
-\textbf{Uzasadnienie:} Przewidywalność interfejsu zmniejsza liczbę błędów popełnianych przez użytkowników oraz zwiększa ich pewność podczas korzystania z aplikacji.
-
-\subsection{Implementacja zasad projektowych w aplikacji LeagueRats}
-
-Przy projektowaniu interfejsu aplikacji \textit{LeagueRats}, szczególną uwagę zwrócono na implementację wcześniej zdefiniowanych zasad oraz unikanie błędów zidentyfikowanych w analizie konkurencji. Poniżej przedstawiono kluczowe decyzje projektowe, które wpłynęły na finalny kształt aplikacji.
+\subsection{Kluczowe decyzje projektowe}
 
 \subsubsection{Stałe pole wyszukiwania}
 
-Jednym z najważniejszych elementów interfejsu jest pole wyszukiwania kont użytkowników, które zostało umieszczone w nagłówku strony i jest dostępne na każdej podstronie aplikacji. Rozwiązanie to zostało zainspirowane praktykami stosowanymi w serwisie \textbf{OP.GG} oraz innych popularnych aplikacjach analitycznych.
+Pole wyszukiwania kont zostało umieszczone w nagłówku strony i jest dostępne na każdej podstronie. Rozwiązanie zainspirowane serwisem OP.GG umożliwia błyskawiczny dostęp do podstawowej funkcjonalności bez nawigowania do dedykowanej strony.
 
-\textbf{Uzasadnienie implementacji:} Stałe pole wyszukiwania umożliwia użytkownikom błyskawiczny dostęp do podstawowej funkcjonalności aplikacji bez konieczności nawigowania do dedykowanej strony wyszukiwania. Zwiększa to ergonomię użytkowania oraz redukuje liczbę kroków potrzebnych do odnalezienia interesującego konta.
+\subsubsection{Prosta nawigacja}
 
-\subsubsection{Prosta i czytelna nawigacja}
-
-Nawigacja w aplikacji została zaprojektowana w formie poziomego menu umieszczonego w górnej części strony. Menu zawiera główne sekcje aplikacji: \textit{Wyszukiwarka}, \textit{Profesjonalni gracze}, \textit{Postacie}, \textit{Rankingi}. Taka struktura została zainspirowana standardowymi wzorcami projektowymi stosowanymi w większości aplikacji internetowych.
-
-\textbf{Uzasadnienie implementacji:} Prosty układ nawigacji zgodny z powszechnie stosowanymi konwencjami ułatwia użytkownikom szybką orientację w strukturze aplikacji. Użytkownik, który wcześniej korzystał z innych serwisów statystycznych, będzie w stanie intuicyjnie poruszać się po aplikacji bez okresu adaptacyjnego.
+Menu w formie poziomego paska zawiera główne sekcje: \textit{Wyszukiwarka}, \textit{Profesjonalni gracze}, \textit{Postacie}, \textit{Rankingi}. Struktura zgodna z powszechnymi konwencjami pozwala użytkownikom intuicyjnie poruszać się po aplikacji.
 
 \subsubsection{Spójna prezentacja historii meczów}
 
-Sposób prezentacji informacji o rozegranych meczach został zaprojektowany w oparciu o wzorce znane z konkurencyjnych aplikacji. Każdy mecz wyświetlany jest w formie karty zawierającej: wybraną postać, wynik KDA (zabójstwa/śmierci/asysty), wybrane przedmioty, runę oraz czas rozegrania. Kolorystyka kart różni się w zależności od wyniku meczu -- zwycięstwa są oznaczone kolorem niebieskim, porażki kolorem czerwonym.
+Każdy mecz wyświetlany jest w formie karty zawierającej: postać, wynik KDA, przedmioty, runę oraz czas rozegrania. Kolorystyka różni się w zależności od wyniku -- zwycięstwa oznaczone kolorem niebieskim, porażki czerwonym. Wzorzec znany z konkurencyjnych aplikacji zapewnia natychmiastową rozpoznawalność.
 
-\textbf{Uzasadnienie implementacji:} Zastosowanie powszechnie rozpoznawalnych wzorców prezentacji danych pozwala użytkownikom natychmiast zrozumieć, na co patrzą, nawet jeśli po raz pierwszy korzystają z aplikacji \textit{LeagueRats}. Spójność z innymi aplikacjami redukuje obciążenie poznawcze oraz zwiększa poczucie znajomości interfejsu.
+\subsubsection{Oficjalne ikony z Data Dragon}
 
-\subsubsection{Kolorystyka i ikony znane społeczności}
+Aplikacja wykorzystuje oficjalne ikony postaci, przedmiotów, run oraz zaklęć przyzywacza dostarczane przez Riot Games. Użytkownik znający grę natychmiast rozpoznaje elementy interfejsu bez konieczności uczenia się nowych symboli.
 
-Aplikacja wykorzystuje schemat kolorystyczny oraz zestaw ikon powszechnie stosowanych w ekosystemie aplikacji związanych z \textit{League of Legends}. Obejmuje to użycie oficjalnych ikon postaci, przedmiotów, run oraz zaklęć przyzywacza dostarczanych przez Riot Games za pośrednictwem Data Dragon API.
+\subsubsection{Stopniowe ujawnianie szczegółów}
 
-\textbf{Uzasadnienie implementacji:} Zastosowanie standardowych ikon oraz znanej kolorystyki zapewnia natychmiastową rozpoznawalność elementów interfejsu. Użytkownik, który zna grę, nie musi zastanawiać się, co oznacza dany element wizualny, ponieważ ikony są identyczne z tymi, które widzi w samej grze.
-
-\subsubsection{Unikanie przesycenia informacjami}
-
-W przeciwieństwie do niektórych konkurencyjnych rozwiązań, aplikacja \textit{LeagueRats} została zaprojektowana z myślą o minimalizacji nadmiaru informacji prezentowanych jednocześnie. Każda sekcja interfejsu koncentruje się na konkretnym zestawie danych, a bardziej szczegółowe informacje są dostępne po interakcji użytkownika (np. kliknięciu w kartę meczu).
-
-\textbf{Uzasadnienie implementacji:} Unikanie przytłoczenia użytkownika nadmiarem danych poprawia czytelność interfejsu oraz ułatwia koncentrację na najważniejszych informacjach. Zamiast prezentować wszystkie dostępne statystyki na jednym ekranie, zastosowano podejście stopniowego ujawniania szczegółów.
+W przeciwieństwie do konkurencji prezentującej wszystkie dane jednocześnie, \textit{LeagueRats} stosuje podejście progresywne -- podstawowe informacje widoczne od razu, szczegóły dostępne po interakcji (np. kliknięciu w kartę meczu). Redukuje to obciążenie poznawcze użytkownika.
 
 \subsubsection{Odpowiednie odstępy między komponentami}
 
-Elementy interfejsu w aplikacji \textit{LeagueRats} zostały rozmieszczone z zachowaniem odpowiednich marginesów oraz odstępów, co zapobiega wrażeniu zagęszczenia oraz poprawia czytelność. Zastosowano zasadę \textit{white space} (pusta przestrzeń), która pozwala interfejsowi "oddychać".
+Elementy interfejsu rozmieszczono z zachowaniem marginesów zgodnie z zasadą \textit{white space}. Pozwala to interfejsowi "oddychać" i ułatwia skanowanie wzrokiem, w przeciwieństwie do zagęszczonych interfejsów konkurencji.
 
-\textbf{Uzasadnienie implementacji:} Odpowiednie odstępy między komponentami zmniejszają obciążenie wzrokowe oraz ułatwiają skanowanie interfejsu wzrokiem. Elementy, które są zbyt blisko siebie, mogą być trudne do rozróżnienia oraz zwiększają ryzyko błędnych interakcji.
+\subsubsection{Brak reklam}
 
-\subsubsection{Separacja funkcjonalności w dedykowanych sekcjach}
+Aplikacja jest całkowicie wolna od banerów reklamowych. Edukacyjny charakter projektu pozwolił na eliminację elementów rozpraszających uwagę, co znacząco poprawia doświadczenie użytkownika w porównaniu z komercyjnymi alternatywami.
 
-Każda główna funkcjonalność aplikacji (wyszukiwanie kont, przeglądanie profesjonalnych graczy, analiza postaci, rankingi) została umieszczona w osobnej sekcji z dedykowanym układem interfejsu. Unikano tworzenia sekcji, które zawierałyby niepowiązane ze sobą informacje.
+\subsection{Responsywność}
 
-\textbf{Uzasadnienie implementacji:} Separacja funkcjonalności zgodnie z ich przeznaczeniem ułatwia użytkownikom zrozumienie celu danej sekcji oraz redukuje chaos informacyjny. Użytkownik wchodzący do sekcji \textit{Postacie} wie, że znajdzie tam wyłącznie informacje związane z analizą bohaterów, a nie będzie musiał przedzierać się przez niepowiązane dane.
+Interfejs zaprojektowano z wykorzystaniem techniki \textit{mobile-first} -- podstawowy układ zoptymalizowano pod urządzenia mobilne, następnie rozszerzano dla większych ekranów. Responsywność osiągnięto przez:
 
-\subsubsection{Eliminacja reklam}
+\begin{itemize}
+    \item Elastyczne jednostki wymiarów (procenty, \texttt{rem})
+    \item System gridowy Vuetify z breakpointami
+    \item Media queries dostosowujące układ do szerokości ekranu
+\end{itemize}
 
-W przeciwieństwie do aplikacji komercyjnych, które w znacznym stopniu opierają swój model biznesowy na reklamach, aplikacja \textit{LeagueRats} została zaprojektowana jako całkowicie wolna od banerów reklamowych oraz elementów typu pop-up.
-
-\textbf{Uzasadnienie implementacji:} Brak reklam znacząco poprawia doświadczenie użytkownika oraz zwiększa czytelność interfejsu. Użytkownicy mogą skupić się wyłącznie na treści merytorycznej bez rozpraszania uwagi przez elementy reklamowe. Decyzja ta była możliwa dzięki edukacyjnemu charakterowi projektu oraz braku komercyjnych celów.
-
-\subsection{Responsywność interfejsu}
-
-Jednym z kluczowych wymagań niefunkcjonalnych było zapewnienie pełnej responsywności interfejsu. Aplikacja została zaprojektowana z wykorzystaniem techniki \textit{mobile-first}, co oznacza, że podstawowy układ interfejsu został zoptymalizowany pod kątem urządzeń mobilnych, a następnie stopniowo rozszerzany o dodatkowe funkcjonalności oraz elementy wizualne dla większych ekranów.
-
-Responsywność została osiągnięta poprzez zastosowanie elastycznych jednostek wymiarów (procenty, \texttt{rem}, \texttt{em}), elastycznych układów gridowych oraz zapytań o media (ang. \textit{media queries}), które dostosowują układ elementów w zależności od szerokości ekranu. Dzięki temu aplikacja poprawnie funkcjonuje zarówno na smartfonach (ekrany o szerokości 320--480 pikseli), tabletach (768--1024 pikseli), jak i komputerach stacjonarnych (powyżej 1280 pikseli).
+Aplikacja poprawnie funkcjonuje na smartfonach (320--480px), tabletach (768--1024px) oraz komputerach (powyżej 1280px).
 
 \subsection{Podsumowanie}
 
-Proces projektowania interfejsu użytkownika aplikacji \textit{LeagueRats} został oparty na analizie istniejących rozwiązań, identyfikacji ich mocnych oraz słabych stron, a następnie implementacji najlepszych praktyk projektowych z jednoczesnym unikaniem powszechnych błędów interfejsowych. Zamiast tworzyć szczegółowe makiety w narzędziach graficznych, zastosowano metodologię iteracyjnego projektowania bezpośrednio w kodzie, co pozwoliło na szybkie testowanie oraz modyfikowanie rozwiązań.
-
-Kluczowe decyzje projektowe obejmowały: umieszczenie stałego pola wyszukiwania w nagłówku, zastosowanie prostej nawigacji zgodnej z powszechnymi konwencjami, wykorzystanie kolorystyki oraz ikon rozpoznawalnych przez społeczność graczy, unikanie przesycenia informacjami oraz eliminację reklam. Wszystkie te działania miały na celu stworzenie interfejsu, który jest intuicyjny, czytelny oraz przyjazny dla użytkownika, niezależnie od jego poziomu doświadczenia z podobnymi aplikacjami.
-
-W kolejnym rozdziale przedstawiono szczegółową architekturę techniczną aplikacji, która stanowi fundament realizacji zaprojektowanych funkcjonalności.
+Projektowanie interfejsu oparto na analizie konkurencji i iteracyjnym rozwoju w kodzie. Kluczowe decyzje obejmowały: stałe pole wyszukiwania, prostą nawigację, spójną prezentację meczów z wykorzystaniem oficjalnych ikon, stopniowe ujawnianie szczegółów oraz eliminację reklam. Efektem jest interfejs intuicyjny dla użytkowników zaznajomionych z ekosystemem aplikacji League of Legends.
